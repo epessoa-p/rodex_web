@@ -239,7 +239,12 @@
                 || auth()->user()->hasPermissionInCompany('quotes.view', $currentCompany)
                 || auth()->user()->hasPermissionInCompany('sale-returns.view', $currentCompany)
                 || auth()->user()->hasPermissionInCompany('clients.view', $currentCompany)
-                || auth()->user()->hasPermissionInCompany('vehicles.view', $currentCompany);
+                || auth()->user()->hasPermissionInCompany('vehicles.view', $currentCompany)
+                || auth()->user()->hasPermissionInCompany('loans.view', $currentCompany);
+            // Préstamos de repuestos: menú + contador de vencidos (si el SQL ya se aplicó).
+            $canLoans = (auth()->user()->is_super_admin || auth()->user()->hasPermissionInCompany('loans.view', $currentCompany))
+                && \App\Models\Sales\ProductLoan::ready();
+            $loansOverdue = $canLoans ? \App\Models\Sales\ProductLoan::overdue()->count() : 0;
             $canCredit = auth()->user()->is_super_admin
                 || auth()->user()->hasPermissionInCompany('credit.view', $currentCompany)
                 || auth()->user()->hasPermissionInCompany('credit.collect', $currentCompany)
@@ -297,6 +302,14 @@
             <li class="nav-item">
                 <a class="nav-link app-link {{ request()->routeIs('sale-returns.*') ? 'active' : '' }}" href="{{ route('sale-returns.index') }}">
                     <i class="bi bi-arrow-return-left"></i> Devoluciones
+                </a>
+            </li>
+            @endif
+            @if($canLoans)
+            <li class="nav-item">
+                <a class="nav-link app-link {{ request()->routeIs('loans.*') ? 'active' : '' }}" href="{{ route('loans.index') }}">
+                    <i class="bi bi-box-arrow-up-right"></i> Préstamos
+                    @if($loansOverdue)<span class="badge rounded-pill bg-danger ms-auto" title="Préstamos vencidos">{{ $loansOverdue }}</span>@endif
                 </a>
             </li>
             @endif
@@ -942,6 +955,10 @@
                 @endif
                 @if(auth()->user()->is_super_admin || auth()->user()->hasPermissionInCompany('sale-returns.view', $currentCompany))
                 <li><a class="nav-link app-link {{ request()->routeIs('sale-returns.*') ? 'active' : '' }}" href="{{ route('sale-returns.index') }}"><i class="bi bi-arrow-return-left me-2"></i>Devoluciones</a></li>
+                @endif
+                @if($canLoans)
+                <li><a class="nav-link app-link {{ request()->routeIs('loans.*') ? 'active' : '' }}" href="{{ route('loans.index') }}"><i class="bi bi-box-arrow-up-right me-2"></i>Préstamos
+                    @if($loansOverdue)<span class="badge rounded-pill bg-danger ms-1">{{ $loansOverdue }}</span>@endif</a></li>
                 @endif
                 @if(auth()->user()->is_super_admin || auth()->user()->hasPermissionInCompany('vehicles.view', $currentCompany))
                 <li><a class="nav-link app-link {{ request()->routeIs('vehicles.*') ? 'active' : '' }}" href="{{ route('vehicles.index') }}"><i class="bi bi-bicycle me-2"></i>Vehículos</a></li>

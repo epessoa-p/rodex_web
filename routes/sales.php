@@ -4,6 +4,7 @@ use App\Http\Controllers\Sales\CreditApplicationController;
 use App\Http\Controllers\Sales\CreditController;
 use App\Http\Controllers\Sales\PaymentPlanController;
 use App\Http\Controllers\Sales\PosController;
+use App\Http\Controllers\Sales\ProductLoanController;
 use App\Http\Controllers\Sales\QuoteController;
 use App\Http\Controllers\Sales\SaleController;
 use App\Http\Controllers\Sales\SaleReturnController;
@@ -49,6 +50,19 @@ Route::middleware(['auth', 'plan:sales'])->group(function () {
         Route::get('/reports',  [CreditController::class, 'reports'])->name('reports')->middleware('check-permission:credit-reports.view');
         Route::post('/{sale}/payment', [CreditController::class, 'registerPayment'])->name('payment')->middleware('check-permission:credit.collect');
         Route::get('/{sale}/receipt',  [CreditController::class, 'paymentReceipt'])->name('receipt')->middleware('check-permission:credit.collect');
+    });
+
+    // ── Préstamos de repuestos (a mecánicos o clientes) ───────
+    Route::prefix('sales/loans')->name('loans.')->group(function () {
+        Route::get('/',                 [ProductLoanController::class, 'index'])->name('index')->middleware('check-permission:loans.view');
+        Route::get('/create',           [ProductLoanController::class, 'create'])->name('create')->middleware('check-permission:loans.create');
+        Route::get('/borrowers',        [ProductLoanController::class, 'borrowers'])->name('borrowers')->middleware('check-permission:loans.create');
+        Route::get('/products',         [ProductLoanController::class, 'products'])->name('products')->middleware('check-permission:loans.create');
+        Route::get('/clients',          [ProductLoanController::class, 'clients'])->name('clients')->middleware('check-permission:loans.settle');
+        Route::post('/',                [ProductLoanController::class, 'store'])->name('store')->middleware('check-permission:loans.create');
+        Route::get('/{loan}',           [ProductLoanController::class, 'show'])->name('show')->middleware('check-permission:loans.view');
+        Route::post('/{loan}/return',   [ProductLoanController::class, 'settleReturn'])->name('return')->middleware('check-permission:loans.settle');
+        Route::post('/{loan}/sell',     [ProductLoanController::class, 'settleSale'])->name('sell')->middleware('check-permission:loans.settle');
     });
 
     // ── Vehículos ─────────────────────────────────────────────

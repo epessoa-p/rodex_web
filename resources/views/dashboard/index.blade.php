@@ -29,6 +29,27 @@
         </div>
     </div>
 
+    {{-- ── Repuestos prestados (que no se olviden) ─────────────────── --}}
+    @php
+        $loanPending = $loanOverdue = 0;
+        if ($can('loans.view') && \App\Models\Sales\ProductLoan::ready() && ($user->is_super_admin || $company?->planAllows('sales'))) {
+            $loanPending = \App\Models\Sales\ProductLoan::pending()->count();
+            $loanOverdue = $loanPending ? \App\Models\Sales\ProductLoan::overdue()->count() : 0;
+        }
+    @endphp
+    @if($loanPending)
+    <a href="{{ route('loans.index', ['tab' => $loanOverdue ? 'overdue' : 'pending']) }}"
+       class="alert {{ $loanOverdue ? 'alert-danger' : 'alert-warning' }} border-0 shadow-sm d-flex align-items-center gap-2 text-decoration-none">
+        <i class="bi bi-box-arrow-up-right fs-5"></i>
+        <span class="me-auto">
+            <strong>{{ $loanPending }}</strong> préstamo{{ $loanPending === 1 ? '' : 's' }} de repuestos sin cerrar
+            @if($loanOverdue) · <strong>{{ $loanOverdue }} vencido{{ $loanOverdue === 1 ? '' : 's' }}</strong>@endif
+            — ¿los devolvieron o los usaron?
+        </span>
+        <span class="small fw-semibold">Revisar <i class="bi bi-chevron-right"></i></span>
+    </a>
+    @endif
+
     @if(! $hasAnything)
     <div class="card border-0 shadow-sm">
         <div class="card-body text-center text-muted py-5">

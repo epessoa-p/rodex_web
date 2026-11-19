@@ -93,6 +93,8 @@ trait HandlesSaleCreation
      *   items: [ ['product_id','quantity','unit_price','discount'(opt)], ... ],
      *   installments: [ ['due_date','amount'], ... ]  (solo crédito)
      *   down_payment: float (opcional, solo crédito)
+     *   skip_stock: bool (opcional) — la mercadería YA salió del stock (préstamo
+     *     de repuestos): no se valida ni se descuenta de nuevo.
      */
     protected function confirmSale(array $data, ?CashRegisterSession $session): Sale
     {
@@ -100,6 +102,7 @@ trait HandlesSaleCreation
             $companyId = $data['company_id'];
             $items     = $data['items'];
             $saleType  = $data['sale_type'] ?? 'cash';
+            $skipStock = ! empty($data['skip_stock']);
 
             // Resolver almacén de salida desde la sucursal
             $branch      = $data['branch_id'] ? Branch::find($data['branch_id']) : null;
@@ -136,7 +139,7 @@ trait HandlesSaleCreation
                     if (!$product) {
                         throw ValidationException::withMessages(['items' => 'Producto no encontrado.']);
                     }
-                    if ((float) $product->current_stock < $qty) {
+                    if (! $skipStock && (float) $product->current_stock < $qty) {
                         throw ValidationException::withMessages([
                             'items' => "Stock insuficiente de «{$product->name}» (disponible: {$product->current_stock}, solicitado: {$qty}).",
                         ]);
@@ -211,7 +214,7 @@ trait HandlesSaleCreation
 
                 // Solo afecta inventario si hay producto enlazado (los ítems de venta
                 // rápida sin coincidencia no tocan stock).
-                if ($product) {
+                if ($product && ! $skipStock) {
                     InventoryMovement::create([
                         'company_id'    => $companyId,
                         'warehouse_id'  => $warehouseId,

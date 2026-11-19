@@ -57,6 +57,7 @@ class Plan extends Model
         'credit_applications' => 'sales',
         'credit_reports'     => 'sales',
         'payment_plans'      => 'sales',
+        'loans'              => 'sales',
         // Compras
         'purchases'          => 'purchases',
         'purchase_orders'    => 'purchases',

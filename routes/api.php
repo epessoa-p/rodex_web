@@ -140,6 +140,22 @@ Route::middleware(['auth:sanctum', 'api.fresh'])->group(function () {
                 ->middleware('api.permission:sales.view,pos.access');
             Route::post('sales', [SaleController::class, 'store'])
                 ->middleware('api.permission:pos.access,sales.create');
+
+            // Préstamos de repuestos (a mecánicos o clientes)
+            Route::get('loans', [\App\Http\Controllers\Api\ProductLoanController::class, 'index'])
+                ->middleware('api.permission:loans.view');
+            Route::get('loans/borrowers', [\App\Http\Controllers\Api\ProductLoanController::class, 'borrowers'])
+                ->middleware('api.permission:loans.create');
+            Route::get('loans/products', [\App\Http\Controllers\Api\ProductLoanController::class, 'products'])
+                ->middleware('api.permission:loans.create');
+            Route::post('loans', [\App\Http\Controllers\Api\ProductLoanController::class, 'store'])
+                ->middleware('api.permission:loans.create');
+            Route::get('loans/{loan}', [\App\Http\Controllers\Api\ProductLoanController::class, 'show'])
+                ->middleware('api.permission:loans.view');
+            Route::post('loans/{loan}/return', [\App\Http\Controllers\Api\ProductLoanController::class, 'settleReturn'])
+                ->middleware('api.permission:loans.settle');
+            Route::post('loans/{loan}/sell', [\App\Http\Controllers\Api\ProductLoanController::class, 'settleSale'])
+                ->middleware('api.permission:loans.settle');
         });
 
         // ── Módulo Taller (plan: workshop) ─────────────────────────
