@@ -222,13 +222,6 @@
                 </a>
             </li>
             @endif
-            @if((auth()->user()->is_super_admin || auth()->user()->hasPermissionInCompany('price-intel.view', $currentCompany)) && \App\Models\Pricing\Competitor::ready())
-            <li class="nav-item">
-                <a class="nav-link app-link {{ request()->routeIs('price-intel.*') ? 'active' : '' }}" href="{{ route('price-intel.index') }}">
-                    <i class="bi bi-graph-up-arrow"></i> Análisis de precios
-                </a>
-            </li>
-            @endif
             @if(auth()->user()->is_super_admin || auth()->user()->hasPermissionInCompany('products.view', $currentCompany))
             <li class="nav-item">
                 <a class="nav-link app-link {{ request()->routeIs('catalog.index') ? 'active' : '' }}" href="{{ route('catalog.index') }}">
@@ -661,6 +654,32 @@
         @endmodule
         @endif
 
+        {{-- ── Mercado: análisis de precios (competencia y proveedores) ── --}}
+        @php
+            $canPriceIntel = (auth()->user()->is_super_admin || auth()->user()->hasPermissionInCompany('price-intel.view', $currentCompany))
+                && $currentCompany?->planAllows('inventory') && \App\Models\Pricing\Competitor::ready();
+            $piTab = request()->routeIs('price-intel.*') ? (request('tab') ?: 'alerts') : null;
+            $piItems = [
+                'alerts'       => ['bi-bell',  'Alertas de precio'],
+                'products'     => ['bi-shop',  'Competencia'],
+                'suppliers'    => ['bi-truck', 'Mejor proveedor'],
+                'observations' => ['bi-tags',  'Precios registrados'],
+                'competitors'  => ['bi-people', 'Competidores'],
+            ];
+        @endphp
+        @if($canPriceIntel)
+        <div class="sidebar-section-title mt-4" data-sec="mercado">Mercado</div>
+        <ul class="nav flex-column gap-1">
+            @foreach($piItems as $piKey => [$piIcon, $piLabel])
+            <li class="nav-item">
+                <a class="nav-link app-link {{ $piTab === $piKey ? 'active' : '' }}" href="{{ route('price-intel.index', ['tab' => $piKey]) }}">
+                    <i class="bi {{ $piIcon }}"></i> {{ $piLabel }}
+                </a>
+            </li>
+            @endforeach
+        </ul>
+        @endif
+
         {{-- ── Finanzas: Pagos (hub: Mecánicos · Proveedores · Personal · Gastos) + Tesorería ── --}}
         @php
             $canPaymentsHub = \App\Support\PaymentsTabs::any(auth()->user());
@@ -932,9 +951,6 @@
                 @if(auth()->user()->is_super_admin || auth()->user()->hasPermissionInCompany('inventory.kardex', $currentCompany))
                 <li><a class="nav-link app-link {{ request()->routeIs('inventory.kardex') ? 'active' : '' }}" href="{{ route('inventory.kardex') }}"><i class="bi bi-journal-text me-2"></i>Kardex</a></li>
                 @endif
-                @if((auth()->user()->is_super_admin || auth()->user()->hasPermissionInCompany('price-intel.view', $currentCompany)) && \App\Models\Pricing\Competitor::ready())
-                <li><a class="nav-link app-link {{ request()->routeIs('price-intel.*') ? 'active' : '' }}" href="{{ route('price-intel.index') }}"><i class="bi bi-graph-up-arrow me-2"></i>Análisis de precios</a></li>
-                @endif
                 @if(auth()->user()->is_super_admin || auth()->user()->hasPermissionInCompany('products.view', $currentCompany))
                 <li><a class="nav-link app-link {{ request()->routeIs('catalog.index') ? 'active' : '' }}" href="{{ route('catalog.index') }}"><i class="bi bi-qr-code me-2"></i>Catálogo</a></li>
                 @endif
@@ -1129,6 +1145,16 @@
                 @endif
             </ul>
             @endmodule
+            @endif
+
+            {{-- ── Mercado: análisis de precios ── --}}
+            @if($canPriceIntel)
+            <div class="sidebar-section-title" data-sec="mercado">Mercado</div>
+            <ul class="nav flex-column gap-1 mb-3">
+                @foreach($piItems as $piKey => [$piIcon, $piLabel])
+                <li><a class="nav-link app-link {{ $piTab === $piKey ? 'active' : '' }}" href="{{ route('price-intel.index', ['tab' => $piKey]) }}"><i class="bi {{ $piIcon }} me-2"></i>{{ $piLabel }}</a></li>
+                @endforeach
+            </ul>
             @endif
 
             {{-- ── Finanzas: Pagos (hub) + Tesorería ── --}}
@@ -1566,6 +1592,7 @@
     [data-sec="alquileres"], [data-sec="alquileres"] + ul { --sec: #4dd0e1; }   /* la variable no cruza a hermanos: también en la lista */
     [data-sec="fidelizacion"], [data-sec="fidelizacion"] + ul { --sec: #f48fb1; }   /* la variable no cruza a hermanos: también en la lista */
     [data-sec="compras"], [data-sec="compras"] + ul { --sec: #bcaaa4; }   /* la variable no cruza a hermanos: también en la lista */
+    [data-sec="mercado"], [data-sec="mercado"] + ul { --sec: #ffd54f; }   /* la variable no cruza a hermanos: también en la lista */
     [data-sec="finanzas"], [data-sec="finanzas"] + ul { --sec: #4db6ac; }   /* la variable no cruza a hermanos: también en la lista */
     [data-sec="reportes"], [data-sec="reportes"] + ul { --sec: #64b5f6; }   /* la variable no cruza a hermanos: también en la lista */
 

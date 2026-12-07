@@ -24,13 +24,13 @@ Lo más rápido es desde la **app**: **Inventario → Precios de mercado → Reg
 3. Escribe el precio: la app te dice al instante si estás más caro o más barato.
 4. Si quieres, toma una foto de la etiqueta y guarda.
 
-En la web también puedes usar **Inventario → Análisis de precios → Registrar precio**.
+En la web también puedes usar **Mercado → Alertas de precio → Registrar precio**.
 
 > Para una **cotización de proveedor**, elige **Proveedor** en lugar de Competencia.
 
 ## Leer el análisis
 
-En **Inventario → Análisis de precios** verás:
+En la sección **Mercado** del menú verás:
 
 - **Alertas:** productos que requieren atención.
   - **Estás caro:** tu precio supera en más de 10 % el promedio de la competencia.
