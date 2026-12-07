@@ -119,6 +119,10 @@ class PosController extends Controller
             'discount_amount'    => 'nullable|numeric|min:0',
             // Forma de pago (efectivo, qr, transferencia, tarjeta) según la empresa.
             'method'             => 'nullable|string|max:20',
+            // Pago mixto (solo contado): [{method, amount}] que suman el total.
+            'payments'           => 'nullable|array|max:4',
+            'payments.*.method'  => 'required_with:payments|string|max:20',
+            'payments.*.amount'  => 'required_with:payments|numeric|min:0',
             'interest'           => 'nullable|numeric|min:0',
             'items'              => 'required|array|min:1',
             'items.*.product_id' => 'nullable|exists:products,id',
@@ -141,6 +145,9 @@ class PosController extends Controller
         // Venta a crédito solo si la empresa la tiene habilitada.
         $this->ensureCreditAllowed($companyId, $validated['sale_type']);
         $method = $this->resolvePaymentMethod($companyId, $validated['method'] ?? null);
+        $split  = $validated['sale_type'] === 'cash' && ! empty($validated['payments'])
+            ? $this->resolveSplitPayments($companyId, $validated['payments'])
+            : [];
 
         // Descuento SOLO sobre la ganancia (precio − costo): el tope es la ganancia
         // (total = costo). El carrito manda el monto final (por % o por monto, y
@@ -181,6 +188,7 @@ class PosController extends Controller
                 'installments' => $validated['installments'] ?? [],
                 'down_payment' => $validated['down_payment'] ?? 0,
                 'method'       => $method,
+                'payments'     => $split,
             ], $session);
 
             // Volver al POS para seguir vendiendo; el recibo térmico se imprime solo

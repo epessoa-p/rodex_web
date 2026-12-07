@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Catalog\PublicCatalogController;
 use App\Http\Controllers\Inventory\CatalogController;
+use App\Http\Controllers\Inventory\PriceIntelController;
 use App\Http\Controllers\Inventory\ProductController;
 use App\Http\Controllers\Inventory\ProductBrandController;
 use App\Http\Controllers\Inventory\ProductCategoryController;
@@ -23,6 +24,17 @@ Route::middleware(['auth', 'plan:inventory'])->group(function () {
         ->name('catalog.index')->middleware('check-permission:products.view');
     Route::get('inventory/catalog/count', [CatalogController::class, 'count'])
         ->name('catalog.count')->middleware('check-permission:products.view');
+
+    // ── Análisis de precios (competencia y proveedores) ───────────────────────
+    Route::prefix('inventory/price-intel')->name('price-intel.')->group(function () {
+        Route::get('/',                         [PriceIntelController::class, 'index'])->name('index')->middleware('check-permission:price-intel.view');
+        Route::post('/products/{product}/apply', [PriceIntelController::class, 'apply'])->name('apply')->middleware('check-permission:price-intel.apply');
+        Route::post('/settings',                 [PriceIntelController::class, 'settings'])->name('settings')->middleware('check-permission:price-intel.apply');
+        Route::post('/observations',             [PriceIntelController::class, 'storeObservation'])->name('observations.store')->middleware('check-permission:price-intel.capture');
+        Route::delete('/observations/{observation}', [PriceIntelController::class, 'destroyObservation'])->name('observations.destroy')->middleware('check-permission:price-intel.capture');
+        Route::post('/competitors',              [PriceIntelController::class, 'storeCompetitor'])->name('competitors.store')->middleware('check-permission:price-intel.capture');
+        Route::put('/competitors/{competitor}',  [PriceIntelController::class, 'updateCompetitor'])->name('competitors.update')->middleware('check-permission:price-intel.capture');
+    });
 
     // ── Inventario (listado editable + migración) ─────────────────────────────
     Route::prefix('inventory/stock')->name('inventory.stock')->group(function () {

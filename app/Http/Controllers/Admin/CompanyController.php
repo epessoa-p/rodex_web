@@ -173,7 +173,7 @@ class CompanyController extends Controller
     /** Sin el SQL aplicado, `pos_card_fields` / `business_type` no se guardan (no rompe el alta). */
     private function withoutMissingColumns(array $data): array
     {
-        foreach (['pos_card_fields', 'business_type'] as $column) {
+        foreach (['pos_card_fields', 'business_type', 'payment_accounts'] as $column) {
             if (array_key_exists($column, $data) && ! \Illuminate\Support\Facades\Schema::hasColumn('companies', $column)) {
                 unset($data[$column]);
             }

@@ -21,7 +21,7 @@ El **Punto de Venta (POS)** es la pantalla para cobrar rápido en mostrador. Des
 4. En el carrito ajusta la **Cant.** Para quitar un producto usa el ícono de quitar. El precio es el que tiene el producto en Inventario.
 5. Elige el **Cliente** o deja **Cliente general**. Si es un cliente nuevo, puedes registrarlo ahí mismo con nombre, documento y teléfono.
 6. Si corresponde, aplica un **Descuento**.
-7. Elige la **Forma de pago**: Efectivo, QR, Transferencia o Tarjeta, según lo que acepte tu empresa.
+7. Elige la **Forma de pago**: Efectivo, QR, Transferencia o Tarjeta, según lo que acepte tu empresa. Si el cliente paga una parte en efectivo y otra por QR (por ejemplo {moneda} 20 + {moneda} 10), activa **Pago mixto** (en la app, el botón **Mixto**): escribe uno de los montos y el otro se completa solo con lo que falta. Solo se puede cobrar cuando la suma cuadra con el total.
 8. Presiona **Cobrar**. La venta se registra, el stock baja y el cobro entra a tu caja.
 
 > El botón de **redondeo** baja el total al monto cerrado más cercano (a favor del cliente) para no tener que dar cambio en centavos.

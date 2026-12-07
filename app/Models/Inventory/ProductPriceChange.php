@@ -25,6 +25,7 @@ class ProductPriceChange extends Model
         'masivo'     => 'Ajuste masivo de precios',
         'importacion'=> 'Importación',
         'app'        => 'App móvil',
+        'analisis'   => 'Análisis de precios',
         'sistema'    => 'Sistema',
     ];
 
@@ -61,9 +62,27 @@ class ProductPriceChange extends Model
         return $old > 0 ? round(((float) $this->new_value - $old) / $old * 100, 1) : null;
     }
 
+    /** Origen fijado por quien hace el cambio (ej. 'analisis'); null = por la ruta. */
+    public static ?string $forcedSource = null;
+
+    /** Ejecuta $fn registrando los cambios de precio con el origen $source. */
+    public static function withSource(string $source, callable $fn): mixed
+    {
+        $prev = self::$forcedSource;
+        self::$forcedSource = $source;
+        try {
+            return $fn();
+        } finally {
+            self::$forcedSource = $prev;
+        }
+    }
+
     /** Origen del cambio según la ruta que lo hizo. */
     public static function currentSource(): string
     {
+        if (self::$forcedSource !== null) {
+            return self::$forcedSource;
+        }
         if (app()->runningInConsole()) {
             return 'sistema';
         }

@@ -170,6 +170,20 @@ class Product extends Model
         return $this->photos()->where('is_main', true)->first() ?? $this->photos()->first();
     }
 
+    /**
+     * URLs (tamaño completo) de las fotos, la principal primero: para el visor
+     * de fotos (partials/photo-viewer). Usa la relación cargada si la hay.
+     *
+     * @return array<int, string>
+     */
+    public function photoUrls(): array
+    {
+        return $this->photos
+            ->sortBy(fn (ProductPhoto $p) => [$p->is_main ? 0 : 1, $p->sort_order, $p->id])
+            ->map(fn (ProductPhoto $p) => $p->url)
+            ->values()->all();
+    }
+
     public function inventoryMovements(): HasMany
     {
         return $this->hasMany(InventoryMovement::class);

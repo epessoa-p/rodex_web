@@ -35,6 +35,8 @@ class CompanyProfileController extends Controller
             'payment_methods'            => ['nullable', 'array'],
             'payment_methods.*'          => ['in:' . implode(',', \App\Models\CashMovement::SALE_METHODS)],
             'expenses_use_other_methods' => ['nullable', 'boolean'],
+            'payment_accounts'           => ['nullable', 'array'],
+            'payment_accounts.*'         => ['nullable', 'integer', \Illuminate\Validation\Rule::exists('treasury_accounts', 'id')->where('company_id', $company->id)],
             'pos_card_fields'            => ['nullable', 'array'],
             'pos_card_fields.*'          => ['nullable', 'in:' . implode(',', array_keys(\App\Models\Company::POS_CARD_FIELDS))],
         ]);
@@ -57,6 +59,11 @@ class CompanyProfileController extends Controller
         }
         if ($request->has('expenses_use_other_methods')) {
             $update['expenses_use_other_methods'] = $request->boolean('expenses_use_other_methods');
+        }
+        // Forma de pago → cuenta de tesorería (solo de las formas que quedan activas).
+        if (array_key_exists('payment_accounts', $data) && \Illuminate\Support\Facades\Schema::hasColumn('companies', 'payment_accounts')) {
+            $active = (array) ($data['payment_methods'] ?? $company->paymentMethods());
+            $update['payment_accounts'] = array_intersect_key((array) $data['payment_accounts'], array_flip($active));
         }
         if (array_key_exists('pos_card_fields', $data) && \Illuminate\Support\Facades\Schema::hasColumn('companies', 'pos_card_fields')) {
             $update['pos_card_fields'] = array_filter((array) $data['pos_card_fields']);   // el modelo lo normaliza

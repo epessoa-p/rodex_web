@@ -92,6 +92,10 @@ class IncomeStatementService
                     $capital += $amt;
                     return;
                 }
+                // Cobro/pago por QR o transferencia que ya está en la caja: no se cuenta dos veces.
+                if (in_array($r->category, TreasuryMovement::TRANSFER_CATEGORIES, true)) {
+                    return;
+                }
                 if ($r->type === 'in') {
                     $src['income_treasury'] += $amt;
                     $income[$label] = ($income[$label] ?? 0) + $amt;

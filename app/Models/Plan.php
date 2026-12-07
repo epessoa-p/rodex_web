@@ -49,6 +49,7 @@ class Plan extends Model
         'product_units'      => 'inventory',
         'moto_brands'        => 'inventory',
         'moto_models'        => 'inventory',
+        'price_intel'        => 'inventory',
         // Ventas / POS
         'sales'              => 'sales',
         'sale_returns'       => 'sales',

@@ -14,6 +14,12 @@ class CashMovement extends Model
 
     use HasFactory;
 
+    /** QR/transferencia/tarjeta vinculados a una cuenta de tesorería: se reflejan ahí. */
+    protected static function booted(): void
+    {
+        static::created(fn (self $m) => \App\Services\Treasury\PaymentAccountLink::mirror($m));
+    }
+
     const CATEGORIES = [
         'sale'                => ['label' => 'Venta',               'type' => 'income'],
         'sale_return'         => ['label' => 'Devolución de venta', 'type' => 'expense'],

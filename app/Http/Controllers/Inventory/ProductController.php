@@ -161,8 +161,14 @@ class ProductController extends Controller
             ? $product->priceChanges()->with('user:id,name')->limit(10)->get()
             : null;
 
+        // Precios de mercado (competencia y proveedores), si tiene el permiso.
+        $market = (\App\Models\Pricing\Competitor::ready()
+            && ($user->is_super_admin || $user->hasPermissionInCompany('price-intel.view', $user->getCurrentCompany())))
+            ? app(\App\Services\Pricing\PriceIntelService::class)->forProduct($product)
+            : null;
+
         return view('inventory.products.show', compact(
-            'product', 'stockByWarehouse', 'globalStock', 'recentMovements', 'priceChanges'
+            'product', 'stockByWarehouse', 'globalStock', 'recentMovements', 'priceChanges', 'market'
         ));
     }
 

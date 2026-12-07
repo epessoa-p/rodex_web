@@ -222,6 +222,13 @@
                 </a>
             </li>
             @endif
+            @if((auth()->user()->is_super_admin || auth()->user()->hasPermissionInCompany('price-intel.view', $currentCompany)) && \App\Models\Pricing\Competitor::ready())
+            <li class="nav-item">
+                <a class="nav-link app-link {{ request()->routeIs('price-intel.*') ? 'active' : '' }}" href="{{ route('price-intel.index') }}">
+                    <i class="bi bi-graph-up-arrow"></i> Análisis de precios
+                </a>
+            </li>
+            @endif
             @if(auth()->user()->is_super_admin || auth()->user()->hasPermissionInCompany('products.view', $currentCompany))
             <li class="nav-item">
                 <a class="nav-link app-link {{ request()->routeIs('catalog.index') ? 'active' : '' }}" href="{{ route('catalog.index') }}">
@@ -924,6 +931,9 @@
                 @endif
                 @if(auth()->user()->is_super_admin || auth()->user()->hasPermissionInCompany('inventory.kardex', $currentCompany))
                 <li><a class="nav-link app-link {{ request()->routeIs('inventory.kardex') ? 'active' : '' }}" href="{{ route('inventory.kardex') }}"><i class="bi bi-journal-text me-2"></i>Kardex</a></li>
+                @endif
+                @if((auth()->user()->is_super_admin || auth()->user()->hasPermissionInCompany('price-intel.view', $currentCompany)) && \App\Models\Pricing\Competitor::ready())
+                <li><a class="nav-link app-link {{ request()->routeIs('price-intel.*') ? 'active' : '' }}" href="{{ route('price-intel.index') }}"><i class="bi bi-graph-up-arrow me-2"></i>Análisis de precios</a></li>
                 @endif
                 @if(auth()->user()->is_super_admin || auth()->user()->hasPermissionInCompany('products.view', $currentCompany))
                 <li><a class="nav-link app-link {{ request()->routeIs('catalog.index') ? 'active' : '' }}" href="{{ route('catalog.index') }}"><i class="bi bi-qr-code me-2"></i>Catálogo</a></li>

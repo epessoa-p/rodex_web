@@ -23,7 +23,15 @@ class TreasuryMovement extends Model
         'adjustment_out'    => ['label' => 'Ajuste negativo',   'type' => 'out'],
         'expense'           => ['label' => 'Gasto',             'type' => 'out'],
         'payroll'           => ['label' => 'Pago a personal',   'type' => 'out'],
+        // Lo cobrado/pagado en caja por QR, transferencia o tarjeta vinculados a
+        // esta cuenta (Mi empresa → POS). Es un traslado: la venta o el gasto ya
+        // cuentan en la caja, así que el Estado de resultados no los suma.
+        'pos_deposit'       => ['label' => 'Cobro por caja',    'type' => 'in'],
+        'pos_withdrawal'    => ['label' => 'Pago por caja',     'type' => 'out'],
     ];
+
+    /** Categorías que son traslados entre la caja y la cuenta (no resultado). */
+    public const TRANSFER_CATEGORIES = ['pos_deposit', 'pos_withdrawal'];
 
     protected $fillable = [
         'company_id', 'treasury_account_id', 'user_id', 'type', 'category',

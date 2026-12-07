@@ -271,6 +271,32 @@
                                     </label>
                                     @endforeach
                                 </div>
+                                {{-- Pago mixto: parte en efectivo y parte con otra forma (ej. 20 + 10 por QR). --}}
+                                <div class="form-check form-switch mt-2 mb-0">
+                                    <input class="form-check-input" type="checkbox" role="switch" id="splitToggle" onchange="toggleSplit(this.checked)">
+                                    <label class="form-check-label small" for="splitToggle">Pago mixto <span class="text-muted">(efectivo + otra forma)</span></label>
+                                </div>
+                                <div id="splitBox" class="d-none border rounded-3 p-2 mt-1 bg-light-subtle">
+                                    <div class="input-group input-group-sm mb-1">
+                                        <span class="input-group-text" style="min-width:118px;"><i class="bi bi-cash me-1"></i>Efectivo</span>
+                                        <span class="input-group-text bg-white px-2">{{ currency_symbol() }}</span>
+                                        <input type="number" id="splitCash" class="form-control text-end" min="0" step="0.01" inputmode="decimal"
+                                               placeholder="0.00" oninput="onSplitInput('cash')">
+                                    </div>
+                                    <div class="input-group input-group-sm">
+                                        <select id="splitOtherMethod" class="form-select" style="max-width:118px;" data-no-search onchange="refreshSplit()">
+                                            @foreach($posMethods as $m)
+                                                @continue($m === 'efectivo')
+                                                <option value="{{ $m }}">{{ $pmLabels[$m] ?? $m }}</option>
+                                            @endforeach
+                                        </select>
+                                        <span class="input-group-text bg-white px-2">{{ currency_symbol() }}</span>
+                                        <input type="number" id="splitOther" class="form-control text-end" min="0" step="0.01" inputmode="decimal"
+                                               placeholder="0.00" oninput="onSplitInput('other')">
+                                    </div>
+                                    <div id="splitStatus" class="small mt-1 text-end"></div>
+                                </div>
+                                <div id="splitInputs"></div>
                             </div>
                             @endif
                             <button type="button" class="btn btn-primary w-100 py-2"
@@ -1171,12 +1197,75 @@ function onPaymentMethod(m) {
     recalcCart();
 }
 
+// ── Pago mixto ───────────────────────────────────────────────────────
+// Dos montos (efectivo + otra forma). Al escribir uno, el otro se completa
+// con lo que falta para el total; solo se cobra si suman exacto.
+var splitOn = false, splitLast = 'cash';   // var: recalcCart puede correr antes de esta línea
+
+function toggleSplit(on) {
+    splitOn = on;
+    document.getElementById('splitBox').classList.toggle('d-none', !on);
+    document.getElementById('paymentMethodGroup').classList.toggle('d-none', on);
+    if (on) {
+        const { total } = recalcCart();
+        const cash = document.getElementById('splitCash');
+        if (!cash.value) { cash.value = ''; document.getElementById('splitOther').value = ''; }
+        splitLast = 'cash';
+        refreshSplit(total);
+        setTimeout(() => cash.focus(), 50);
+    } else {
+        recalcCart();
+    }
+}
+
+function onSplitInput(which) { splitLast = which; refreshSplit(); }
+
+/** Completa el otro monto, muestra Falta/Sobra y actualiza el botón. */
+function refreshSplit(total) {
+    if (!splitOn) return;
+    if (total === undefined) total = parseFloat(document.getElementById('cartTotal').dataset.total || '0');
+    const cashEl = document.getElementById('splitCash'), otherEl = document.getElementById('splitOther');
+    const typed = splitLast === 'cash' ? cashEl : otherEl, rest = splitLast === 'cash' ? otherEl : cashEl;
+    const v = parseFloat(String(typed.value).replace(',', '.'));
+    if (!isNaN(v)) rest.value = Math.max(0, round2(total - v)).toFixed(2);
+
+    const cash = round2(parseFloat(cashEl.value) || 0), other = round2(parseFloat(otherEl.value) || 0);
+    const diff = round2(total - cash - other);
+    const st = document.getElementById('splitStatus');
+    if (Math.abs(diff) < 0.005) {
+        st.className = 'small mt-1 text-end text-success';
+        st.innerHTML = '<i class="bi bi-check-circle me-1"></i>Cuadra con el total';
+    } else {
+        st.className = 'small mt-1 text-end text-danger';
+        st.textContent = (diff > 0 ? 'Falta ' : 'Sobra ') + money(Math.abs(diff), 2);
+    }
+    refreshCashButton(total);
+}
+
+/** [{method, amount}] del pago mixto si está listo; null si no cuadra. */
+function splitPayments() {
+    const total = parseFloat(document.getElementById('cartTotal').dataset.total || '0');
+    const cash  = round2(parseFloat(document.getElementById('splitCash').value) || 0);
+    const other = round2(parseFloat(document.getElementById('splitOther').value) || 0);
+    if (cash <= 0 || other <= 0 || Math.abs(cash + other - total) > 0.005) return null;
+    return [{ method: 'efectivo', amount: cash }, { method: document.getElementById('splitOtherMethod').value, amount: other }];
+}
+
 /** "Cobrar $ 91.50 con QR" (con más de una forma de pago); si no, como siempre. */
 function refreshCashButton(total) {
     const label = document.getElementById('btnCashLabel');
     const icon  = document.getElementById('btnCashIcon');
     if (!label) return;
     if (PAY_METHODS.length < 2) { label.textContent = 'Cobrar (Contado)'; return; }
+    if (splitOn) {
+        const p = splitPayments(), sel = document.getElementById('splitOtherMethod');
+        const otherLabel = sel.options[sel.selectedIndex]?.text || '';
+        label.textContent = p
+            ? 'Cobrar ' + money(total, 2) + ' · Efectivo ' + money(p[0].amount, 2) + ' + ' + otherLabel + ' ' + money(p[1].amount, 2)
+            : 'Cobrar ' + money(total, 2) + ' (pago mixto)';
+        if (icon) icon.className = 'bi bi-wallet2 me-2';
+        return;
+    }
     const m = document.getElementById('paymentMethodInput').value || 'efectivo';
     label.textContent = 'Cobrar ' + money(total, 2) + ' ' + (PAY_PHRASE[m] || '');
     if (icon) icon.className = 'bi ' + (PAY_ICON[m] || 'bi-cash') + ' me-2';
@@ -1257,7 +1346,9 @@ function recalcCart() {
     }
 
     document.getElementById('cartTotal').textContent = money(total, 2);
+    document.getElementById('cartTotal').dataset.total = total.toFixed(2);
     refreshCashButton(total);
+    refreshSplit(total);
 
     const target = roundTarget(total, sub, maxDisc);
     const btn = document.getElementById('btnRound');
@@ -1278,8 +1369,27 @@ function lockPosButtons(active) {
     }
 }
 
+function setSplitInputs(payments) {
+    const box = document.getElementById('splitInputs');
+    if (!box) return;
+    box.innerHTML = (payments || []).map((p, i) =>
+        '<input type="hidden" name="payments[' + i + '][method]" value="' + p.method + '">' +
+        '<input type="hidden" name="payments[' + i + '][amount]" value="' + p.amount.toFixed(2) + '">').join('');
+}
+
 function submitCash() {
     if (Object.keys(cart).length === 0) { alert('Agrega al menos un producto.'); return; }
+    if (splitOn) {
+        const p = splitPayments();
+        if (!p) {
+            showToast('El pago mixto debe tener los dos montos y sumar exactamente el total.', 'warning');
+            document.getElementById('splitCash').focus();
+            return;
+        }
+        setSplitInputs(p);
+    } else {
+        setSplitInputs(null);
+    }
     document.getElementById('saleTypeInput').value = 'cash';
     lockPosButtons(document.getElementById('btnCash'));
     document.getElementById('posForm').requestSubmit();
@@ -1294,6 +1404,7 @@ function submitCredit() {
     const rows = document.querySelectorAll('#installmentsBody tr');
     if (rows.length === 0) { alert('Genera al menos una cuota antes de confirmar.'); return; }
     document.getElementById('saleTypeInput').value = 'credit';
+    setSplitInputs(null);   // el pago mixto es solo para contado
     const posForm = document.getElementById('posForm');
     document.querySelectorAll('.inst-hidden').forEach(el => el.remove());
 

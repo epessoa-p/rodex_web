@@ -1,6 +1,7 @@
 @extends('layouts.app')
 @section('title', $product->name)
 @section('page')
+@include('partials.photo-viewer')
 <div class="container-fluid">
 
     {{-- ── Hero card ────────────────────────────────────────────────── --}}
@@ -14,7 +15,9 @@
                     @php $mainPhoto = $product->mainPhoto(); @endphp
                     <div class="flex-shrink-0">
                         @if($mainPhoto)
+                        @php $photoUrls = $product->photoUrls(); @endphp
                         <img src="{{ $mainPhoto->url }}" alt="{{ $product->name }}"
+                             data-photos="{{ json_encode($photoUrls) }}" data-photo-title="{{ $product->name }}" title="Ver fotos"
                              class="rounded-3 border object-fit-cover shadow-sm"
                              style="width:120px;height:120px;object-fit:cover">
                         @else
@@ -27,11 +30,13 @@
                         {{-- Thumbnail strip --}}
                         @if($product->photos->count() > 1)
                         <div class="d-flex gap-1 mt-2 flex-wrap" style="max-width:120px">
+                            {{-- Cada miniatura abre el visor en esa foto. --}}
                             @foreach($product->photos->take(5) as $photo)
-                            <img src="{{ $photo->url }}" alt=""
+                            <img src="{{ $photo->thumb_url }}" alt=""
                                  class="rounded border object-fit-cover {{ $photo->is_main ? 'border-danger border-2' : '' }}"
-                                 style="width:32px;height:32px;object-fit:cover;cursor:pointer"
-                                 onclick="document.querySelector('.hero-main-img').src='{{ $photo->url }}'">
+                                 data-photos="{{ json_encode($photoUrls) }}" data-photo-title="{{ $product->name }}"
+                                 data-photo-index="{{ max(0, array_search($photo->url, $photoUrls, true)) }}"
+                                 style="width:32px;height:32px;object-fit:cover;">
                             @endforeach
                         </div>
                         @endif
@@ -308,6 +313,43 @@
 
         </div>
         <div class="col-lg-4">
+
+            {{-- ── Precios de mercado (Análisis de precios) ─────────── --}}
+            @if($market)
+            @php $mc = $market['competition']; $fl = \App\Services\Pricing\PriceIntelService::FLAGS; @endphp
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white border-bottom py-3 px-4 d-flex justify-content-between align-items-center">
+                    <h6 class="mb-0 fw-semibold"><i class="bi bi-graph-up-arrow me-2 text-muted"></i>Precios de mercado</h6>
+                    <a href="{{ route('price-intel.index', ['tab' => 'observations', 'q' => $product->name]) }}" class="small">Ver todo</a>
+                </div>
+                <div class="card-body px-4 py-3 small">
+                    @foreach($market['flags'] as $f)
+                        <span class="badge bg-{{ $fl[$f]['color'] }}-subtle text-{{ $fl[$f]['color'] }}-emphasis border border-{{ $fl[$f]['color'] }}-subtle mb-2"><i class="bi bi-{{ $fl[$f]['icon'] }} me-1"></i>{{ $fl[$f]['label'] }}</span>
+                    @endforeach
+                    @if($mc)
+                        <div class="d-flex justify-content-between"><span class="text-muted">Competencia ({{ $mc['count'] }})</span>
+                            <span>{{ money($mc['min']) }} · <strong>{{ money($mc['avg']) }}</strong> · {{ money($mc['max']) }}</span></div>
+                        <div class="d-flex justify-content-between"><span class="text-muted">Tu posición</span>
+                            <strong class="{{ $market['position_pct'] > 10 ? 'text-danger' : ($market['position_pct'] < -10 ? 'text-info' : '') }}">{{ ($market['position_pct'] > 0 ? '+' : '') . number_format($market['position_pct'], 1, ',', '.') }} %</strong></div>
+                        <ul class="list-unstyled mt-2 mb-0">
+                            @foreach($mc['stores'] as $s)
+                            <li class="d-flex justify-content-between border-top py-1"><span>{{ $s['name'] }} <span class="text-muted">{{ \Illuminate\Support\Carbon::parse($s['date'])->format('d/m') }}</span></span><span>{{ money($s['price']) }}</span></li>
+                            @endforeach
+                        </ul>
+                    @else
+                        <div class="text-muted">Sin precios de la competencia todavía.</div>
+                    @endif
+                    @if($market['cheapest'])
+                        <div class="d-flex justify-content-between border-top pt-2 mt-2"><span class="text-muted">Proveedor más barato</span>
+                            <span>{{ $market['cheapest']['name'] }} · <strong>{{ money($market['cheapest']['cost']) }}</strong></span></div>
+                    @endif
+                    @if($market['suggested'] !== null)
+                        <div class="d-flex justify-content-between"><span class="text-muted">Precio sugerido</span><strong>{{ money($market['suggested']) }}</strong></div>
+                    @endif
+                    @if($market['note'])<div class="text-muted mt-2"><i class="bi bi-lightbulb text-warning me-1"></i>{{ $market['note'] }}</div>@endif
+                </div>
+            </div>
+            @endif
 
             {{-- ── Details card ────────────────────────────────────── --}}
             <div class="card border-0 shadow-sm mb-4">

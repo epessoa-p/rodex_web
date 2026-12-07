@@ -1,6 +1,7 @@
 @extends('layouts.app')
 @section('title', 'Productos')
 @section('page')
+@include('partials.photo-viewer')
 @php
     $canEditProducts = auth()->user()->is_super_admin
         || auth()->user()->hasPermissionInCompany('products.edit', auth()->user()->getCurrentCompany());
@@ -58,6 +59,8 @@
                                 @if($mainPhoto)
                                 <img src="{{ $mainPhoto->thumb_url }}" alt="{{ $product->name }}" loading="lazy"
                                      class="rounded-2 border object-fit-cover"
+                                     data-photos="{{ json_encode($product->photoUrls()) }}" data-photo-title="{{ $product->name }}"
+                                     title="Ver fotos"
                                      style="width:30px;height:30px;object-fit:cover;">
                                 @else
                                 <div class="rounded-2 bg-light border d-flex align-items-center justify-content-center fw-bold text-muted"

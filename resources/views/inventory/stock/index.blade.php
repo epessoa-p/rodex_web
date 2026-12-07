@@ -2,6 +2,7 @@
 @section('title', 'Inventario')
 
 @section('page')
+@include('partials.photo-viewer')
 <div class="container-fluid">
 
     {{-- ── HEADER ─────────────────────────────────────────────────────── --}}
@@ -249,6 +250,8 @@
                                 <img src="{{ $mainPhoto->thumb_url }}"
                                      alt="{{ $product->name }}" loading="lazy"
                                      class="rounded-2 border object-fit-cover"
+                                     data-photos="{{ json_encode($product->photoUrls()) }}" data-photo-title="{{ $product->name }}"
+                                     title="Ver fotos"
                                      style="width:32px;height:32px;object-fit:cover;">
                                 @else
                                 <div class="rounded-2 bg-light border d-flex align-items-center

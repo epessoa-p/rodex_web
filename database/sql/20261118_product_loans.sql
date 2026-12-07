@@ -1,15 +1,27 @@
--- ============================================================
---  Rodex — Préstamos de repuestos (a mecánicos del taller o clientes)
---  · product_loans: el préstamo (quién, desde qué almacén, hasta cuándo).
---  · product_loan_items: repuestos prestados; pendiente = quantity
---    − returned_qty − sold_qty.
---  · product_loan_settlements: cómo se cerró cada repuesto (devuelto o
---    vendido, con la venta), permite cierres parciales.
---  · Permisos loans.view / loans.create / loans.settle.
---  El stock baja al prestar (movimiento OUT "PRES-xxxxx"); al devolver
---  vuelve (IN); al venderlo la venta NO lo descuenta de nuevo.
---  Seguro de re-ejecutar. Correr ANTES de subir el código.
--- ============================================================
+-- ==================================================================
+--  RODEX · PRÉSTAMOS DE REPUESTOS  (2026-11-18)
+-- ==================================================================
+--
+--  >>> SEGURO DE RE-EJECUTAR: SÍ <<<
+--      Si ya se ejecutó antes, no duplica ni borra nada.
+--
+--  >>> ORDEN DE EJECUCIÓN <<<
+--      Ejecutar DESPUÉS de:
+--        1. sales_v1.sql     (ventas)
+--        2. clients_v1.sql   (clientes)
+--        3. workshop_v1.sql  (mecánicos; si la empresa no usa Taller,
+--                             igual se puede ejecutar)
+--      y ANTES de subir el código nuevo al servidor.
+--
+--  QUÉ HACE
+--    · Crea las tablas de préstamos: product_loans, product_loan_items
+--      y product_loan_settlements (cómo se cerró cada repuesto).
+--    · Crea los permisos loans.view / loans.create / loans.settle y los
+--      asigna a quien ya vende (POS o crear ventas) o ve ventas.
+--
+--  CÓMO: phpMyAdmin → elegir la base → pestaña SQL → pegar TODO el
+--        archivo → Continuar.
+-- ==================================================================
 
 CREATE TABLE IF NOT EXISTS `product_loans` (
     `id`             BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,

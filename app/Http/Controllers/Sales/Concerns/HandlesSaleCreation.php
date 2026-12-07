@@ -60,6 +60,46 @@ trait HandlesSaleCreation
     }
 
     /**
+     * Pago mixto: junta montos del mismo método, descarta los vacíos y
+     * redondea a centavos. [['method' => 'qr', 'amount' => 10], ...]
+     *
+     * @return array<int, array{method: string, amount: float}>
+     */
+    public static function normalizeSplitPayments(array $payments): array
+    {
+        $by = [];
+        foreach ($payments as $p) {
+            $amount = round((float) ($p['amount'] ?? 0), 2);
+            if ($amount <= 0) {
+                continue;
+            }
+            $m = trim((string) ($p['method'] ?? '')) ?: 'efectivo';
+            $by[$m] = round(($by[$m] ?? 0) + $amount, 2);
+        }
+
+        return array_map(fn ($m, $a) => ['method' => $m, 'amount' => $a], array_keys($by), array_values($by));
+    }
+
+    /**
+     * Valida un pago mixto que llega del POS (web o app): al menos dos formas,
+     * todas habilitadas para la empresa. Devuelve la lista normalizada.
+     */
+    protected function resolveSplitPayments(?int $companyId, array $payments): array
+    {
+        $parts = self::normalizeSplitPayments($payments);
+        if (count($parts) < 2) {
+            throw ValidationException::withMessages([
+                'payments' => 'Para un pago mixto indica al menos dos formas de pago con monto.',
+            ]);
+        }
+        foreach ($parts as &$p) {
+            $p['method'] = $this->resolvePaymentMethod($companyId, $p['method']);
+        }
+
+        return $parts;
+    }
+
+    /**
      * Descuento máximo del POS: la ganancia de cada línea (precio − costo) × cantidad,
      * sumando solo las líneas con ganancia positiva. Es el mismo criterio del
      * "% sobre la ganancia": el 100 % deja el total igual al costo, nunca debajo.
@@ -234,7 +274,24 @@ trait HandlesSaleCreation
             }
 
             // 4. Cobro / cuotas
-            if ($saleType === 'cash') {
+            if ($saleType === 'cash' && ! empty($data['payments'])) {
+                // Pago mixto (ej. 20 en efectivo + 10 por QR): un pago por forma,
+                // cada uno a la caja con su método. Deben sumar el total.
+                $parts = self::normalizeSplitPayments($data['payments']);
+                if (abs(array_sum(array_column($parts, 'amount')) - $total) > 0.009) {
+                    throw ValidationException::withMessages([
+                        'payments' => 'Los pagos (' . number_format(array_sum(array_column($parts, 'amount')), 2)
+                            . ') no suman el total de la venta (' . number_format($total, 2) . ').',
+                    ]);
+                }
+                foreach ($parts as $p) {
+                    $this->registerSalePayment($sale, null, $p['amount'], $session, [
+                        'method'    => $p['method'],
+                        'reference' => null,
+                        'notes'     => 'Pago de contado (mixto)',
+                    ]);
+                }
+            } elseif ($saleType === 'cash') {
                 // Venta al contado: cobro total inmediato a la caja
                 $this->registerSalePayment($sale, null, $total, $session, [
                     'method'    => $data['method'] ?? 'efectivo',

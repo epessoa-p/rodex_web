@@ -36,6 +36,9 @@ class StoreCompanyRequest extends FormRequest
             'payment_methods'            => ['sometimes', 'array'],
             'payment_methods.*'          => [Rule::in(\App\Models\CashMovement::SALE_METHODS)],
             'expenses_use_other_methods' => ['sometimes', 'boolean'],
+            // Forma de pago → cuenta de tesorería de ESTA empresa (solo al editar).
+            'payment_accounts'           => ['sometimes', 'array'],
+            'payment_accounts.*'         => ['nullable', 'integer', Rule::exists('treasury_accounts', 'id')->where('company_id', $companyId ?? 0)],
             'pos_card_fields'            => ['sometimes', 'array'],
             'pos_card_fields.*'          => ['nullable', Rule::in(array_keys(\App\Models\Company::POS_CARD_FIELDS))],
             // Rubro (motorepuestos / autorepuestos / lubricentro / neumáticos): en el alta decide qué catálogos precargar.

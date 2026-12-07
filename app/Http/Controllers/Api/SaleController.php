@@ -143,11 +143,18 @@ class SaleController extends Controller
             'installments.*.amount'   => ['required_with:installments', 'numeric', 'min:0.01'],
             'down_payment'            => ['nullable', 'numeric', 'min:0'],
             'method'                  => ['nullable', 'string', 'max:20'],
+            // Pago mixto (solo contado): [{method, amount}] que suman el total.
+            'payments'                => ['nullable', 'array', 'max:4'],
+            'payments.*.method'       => ['required_with:payments', 'string', 'max:20'],
+            'payments.*.amount'       => ['required_with:payments', 'numeric', 'min:0'],
         ]);
 
         // Venta a crédito solo si la empresa la tiene habilitada.
         $this->ensureCreditAllowed($companyId, $validated['sale_type']);
         $method = $this->resolvePaymentMethod($companyId, $validated['method'] ?? null);
+        $split  = $validated['sale_type'] === 'cash' && ! empty($validated['payments'])
+            ? $this->resolveSplitPayments($companyId, $validated['payments'])
+            : [];
 
         // La sucursal sale de la caja abierta del usuario (mismo modelo que el web).
         $session  = $this->currentOpenSession();
@@ -181,6 +188,7 @@ class SaleController extends Controller
                 'installments' => $validated['installments'] ?? [],
                 'down_payment' => $validated['down_payment'] ?? 0,
                 'method'       => $method,
+                'payments'     => $split,
             ], $session);
 
             $sale->load(['items', 'client']);

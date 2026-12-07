@@ -21,6 +21,10 @@ class Company extends Model
         'pos_rounding_step', 'allow_credit_sales',
         // Formas de cobro aceptadas y si lo no-efectivo sirve para pagar gastos.
         'payment_methods', 'expenses_use_other_methods',
+        // Forma de pago → cuenta de tesorería ("qr:5,transferencia:7").
+        'payment_accounts',
+        // Margen mínimo (%) sobre el costo para el precio sugerido (Análisis de precios).
+        'min_margin_pct',
         // Datos que se ven en cada producto del POS.
         'pos_card_fields',
         // Rubro: moto, auto, lubricentro, neumaticos o none (ver BusinessTypeDefaults).
@@ -210,6 +214,44 @@ class Company extends Model
             CashMovement::SALE_METHODS,
             fn ($m) => $m === 'efectivo' || in_array($m, $chosen, true)
         )));
+    }
+
+    /**
+     * Cuenta de tesorería de cada forma de pago no-efectivo: ['qr' => 5, ...].
+     * Solo métodos válidos (nunca efectivo). Sin columna o vacío = ninguna.
+     *
+     * @return array<string, int>
+     */
+    public function paymentAccounts(): array
+    {
+        $out = [];
+        foreach (array_filter(explode(',', (string) ($this->attributes['payment_accounts'] ?? ''))) as $pair) {
+            [$m, $id] = array_pad(explode(':', $pair, 2), 2, null);
+            $m = trim((string) $m);
+            if ((int) $id > 0 && $m !== 'efectivo' && in_array($m, CashMovement::SALE_METHODS, true)) {
+                $out[$m] = (int) $id;
+            }
+        }
+
+        return $out;
+    }
+
+    /** Cuenta de tesorería a la que va lo cobrado por $method (null = sin vincular). */
+    public function treasuryAccountFor(?string $method): ?int
+    {
+        return CashMovement::isCash($method) ? null : ($this->paymentAccounts()[$method] ?? null);
+    }
+
+    /** Guarda ['qr' => 5, 'tarjeta' => ''] como "qr:5" (vacío = sin vincular). */
+    public function setPaymentAccountsAttribute($value): void
+    {
+        $pairs = [];
+        foreach ((array) $value as $m => $id) {
+            if ((int) $id > 0 && $m !== 'efectivo' && in_array($m, CashMovement::SALE_METHODS, true)) {
+                $pairs[] = $m . ':' . (int) $id;
+            }
+        }
+        $this->attributes['payment_accounts'] = $pairs ? implode(',', $pairs) : null;
     }
 
     /** ¿Ofrece algo más que efectivo? (para mostrar el selector de forma de pago). */

@@ -273,6 +273,20 @@ Route::middleware(['auth:sanctum', 'api.fresh'])->group(function () {
 
         // ── Módulo Inventario (plan: inventory) ────────────────────
         Route::middleware('api.plan:inventory')->group(function () {
+            // Análisis de precios (competencia y proveedores)
+            Route::get('price-intel/sources', [\App\Http\Controllers\Api\PriceIntelController::class, 'sources'])
+                ->middleware('api.permission:price-intel.capture');
+            Route::post('price-intel/competitors', [\App\Http\Controllers\Api\PriceIntelController::class, 'storeCompetitor'])
+                ->middleware('api.permission:price-intel.capture');
+            Route::post('price-intel/observations', [\App\Http\Controllers\Api\PriceIntelController::class, 'storeObservation'])
+                ->middleware('api.permission:price-intel.capture');
+            Route::get('price-intel/products/{product}', [\App\Http\Controllers\Api\PriceIntelController::class, 'product'])
+                ->middleware('api.permission:price-intel.view');
+            Route::get('price-intel/alerts', [\App\Http\Controllers\Api\PriceIntelController::class, 'alerts'])
+                ->middleware('api.permission:price-intel.view');
+            Route::post('price-intel/products/{product}/apply', [\App\Http\Controllers\Api\PriceIntelController::class, 'apply'])
+                ->middleware('api.permission:price-intel.apply');
+
             Route::post('products/{product}/stock-adjust', [ProductController::class, 'adjustStock'])
                 ->middleware('api.permission:products.edit');
             Route::get('product-form-data', [ProductController::class, 'formData'])

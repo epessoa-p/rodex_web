@@ -14,6 +14,13 @@
     $cardFields = array_values(array_filter((array) old('pos_card_fields', $company ? $company->posCardFields() : \App\Models\Company::POS_CARD_DEFAULT)));
     $labels   = \App\Models\CashMovement::METHOD_SHORT;
     $icons    = ['efectivo' => 'bi-cash', 'qr' => 'bi-qr-code', 'transferencia' => 'bi-bank', 'tarjeta' => 'bi-credit-card'];
+    // Cuentas de tesorería de ESTA empresa (en el alta aún no hay ninguna).
+    $linkReady = $company && \Illuminate\Support\Facades\Schema::hasColumn('companies', 'payment_accounts');
+    $treasury  = $linkReady
+        ? \App\Models\Purchases\TreasuryAccount::withoutGlobalScopes()->where('company_id', $company->id)
+            ->where('active', true)->orderBy('name')->get(['id', 'name', 'type'])
+        : collect();
+    $linked    = (array) old('payment_accounts', $linkReady ? $company->paymentAccounts() : []);
 @endphp
 
 <div class="border rounded-3 p-3 mb-3">
@@ -66,6 +73,37 @@
                 En el cierre de caja se cuenta solo el efectivo; lo demás aparece aparte.
             </div>
             @error('payment_methods')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+
+            {{-- Forma de pago → cuenta de tesorería (solo las no-efectivo marcadas). --}}
+            @if($linkReady)
+            <div class="mt-3" id="paymentAccounts">
+                <div class="small fw-semibold mb-1">¿A qué cuenta de tesorería va lo cobrado?</div>
+                @if($treasury->isEmpty())
+                    <div class="form-text">
+                        Crea primero una cuenta en <strong>Finanzas → Tesorería</strong> (ej. tu banco) para que lo cobrado
+                        por QR o transferencia sume a su saldo.
+                    </div>
+                @else
+                    @foreach(\App\Models\CashMovement::SALE_METHODS as $m)
+                        @continue($m === 'efectivo')
+                        <div class="input-group input-group-sm mb-1 pay-account-row" data-method="{{ $m }}">
+                            <span class="input-group-text" style="min-width:132px;"><i class="bi {{ $icons[$m] ?? 'bi-wallet2' }} me-1"></i>{{ $labels[$m] ?? $m }}</span>
+                            <select name="payment_accounts[{{ $m }}]" class="form-select" data-no-search {{ $disabled ? 'disabled' : '' }}>
+                                <option value="">Sin vincular (queda solo en la caja)</option>
+                                @foreach($treasury as $acc)
+                                <option value="{{ $acc->id }}" {{ (int) ($linked[$m] ?? 0) === $acc->id ? 'selected' : '' }}>{{ $acc->name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                    @endforeach
+                    <div class="form-text">
+                        Lo cobrado por ese medio se ve en el reporte de la caja y además <strong>sube el saldo de la cuenta</strong>
+                        (y baja si se paga o devuelve por ese medio). El efectivo siempre queda en la caja.
+                    </div>
+                @endif
+                @error('payment_accounts')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+            </div>
+            @endif
         </div>
         <div class="col-md-6">
             <label class="form-label small fw-semibold d-block">Gastos con lo cobrado por QR / transferencia</label>
@@ -126,6 +164,26 @@
         </div>
     </div>
 </div>
+
+@once
+@push('scripts')
+<script>
+    // Cuenta de tesorería: solo para las formas de pago marcadas.
+    (function () {
+        const rows = document.querySelectorAll('.pay-account-row');
+        if (!rows.length) return;
+        const sync = function () {
+            rows.forEach(function (row) {
+                const cb = document.getElementById('pm_' + row.dataset.method);
+                row.classList.toggle('d-none', !(cb && cb.checked));
+            });
+        };
+        document.querySelectorAll('[id^="pm_"]').forEach(function (c) { c.addEventListener('change', sync); });
+        sync();
+    })();
+</script>
+@endpush
+@endonce
 
 @once
 @push('scripts')
