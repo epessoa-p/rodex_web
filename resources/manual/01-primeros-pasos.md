@@ -58,3 +58,9 @@ La empresa fue desactivada. Contacta al administrador del sistema.
 
 **Olvidé mi contraseña.**
 Pide al administrador de tu empresa que te asigne una nueva desde **Usuarios**.
+
+**Me dice "Demasiados intentos fallidos".**
+Por seguridad, después de 5 contraseñas incorrectas seguidas (o 10 desde la misma conexión) hay que esperar 5 minutos. Revisa que el usuario y la contraseña estén bien escritos antes de volver a intentar.
+
+**Me sale "Acceso bloqueado".**
+Desde tu conexión hubo muchos intentos fallidos y el sistema la bloqueó 24 horas para proteger tus datos. Pide al administrador del sistema que la desbloquee en **Sistema → Seguridad**. Si pasa seguido en tu oficina, puede marcar esa conexión como **de confianza**.

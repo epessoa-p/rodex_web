@@ -25,7 +25,7 @@ use Illuminate\Support\Facades\Route;
 */
 
 // Público
-Route::post('login', [AuthController::class, 'login']);
+Route::post('login', [AuthController::class, 'login'])->middleware('throttle:20,1');
 
 // Autenticado (token), sin empresa aún: cerrar sesión y cuenta propia.
 // api.fresh: usuario activo + ventana de inactividad del token (EnsureTokenFresh).

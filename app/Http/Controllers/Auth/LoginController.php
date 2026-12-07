@@ -24,17 +24,23 @@ class LoginController extends Controller
 
             // Freno a la adivinación de contraseñas (mismo contador que la API).
             $throttle = new LoginThrottle($login, (string) $request->ip());
+            $log = fn (bool $ok, ?int $uid = null) => \App\Services\Security\SecurityGuard::record(
+                $login, (string) $request->ip(), $ok, 'web', $uid, $request->userAgent()
+            );
             if ($wait = $throttle->blockedFor()) {
+                $log(false);
                 return back()->withInput($request->only('email'))
                     ->withErrors(['email' => LoginThrottle::message($wait)]);
             }
 
             if (!Auth::attempt([$field => $login, 'password' => $request->password], $request->boolean('remember'))) {
                 $throttle->failed();
+                $log(false);
                 return back()->withErrors(['email' => 'Las credenciales no son válidas']);
             }
 
             $throttle->succeeded();
+            $log(true, Auth::id());
             // Sesión nueva al autenticarse (evita fijación de sesión).
             $request->session()->regenerate();
 

@@ -11,7 +11,7 @@ use App\Http\Controllers\Loyalty\LoyaltySettingController;
 use Illuminate\Support\Facades\Route;
 
 // ── Catálogo público de recompensas (SIN autenticación) ───────
-Route::get('/catalogo/{token}', [LoyaltyCatalogController::class, 'public'])->name('loyalty.catalog.public');
+Route::get('/catalogo/{token}', [LoyaltyCatalogController::class, 'public'])->name('loyalty.catalog.public')->middleware('throttle:60,1');
 
 Route::middleware(['auth', 'plan:loyalty'])->prefix('loyalty')->name('loyalty.')->group(function () {
 

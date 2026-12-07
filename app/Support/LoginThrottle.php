@@ -9,13 +9,15 @@ use Illuminate\Support\Str;
  * Freno a los intentos de contraseña (web y API comparten el contador).
  *
  * - 5 fallos del mismo usuario desde la misma IP → espera 5 minutos.
- * - 20 fallos desde una misma IP (probando varios usuarios) → espera 5 minutos.
+ * - 10 fallos desde una misma IP (probando varios usuarios) → espera 5 minutos
+ *   (no aplica a las IPs de confianza de Sistema → Seguridad).
  * Un inicio de sesión correcto limpia el contador de ese usuario.
+ * Quien insiste queda bloqueado 24 h: ver App\Services\Security\SecurityGuard.
  */
 class LoginThrottle
 {
     public const MAX_PER_LOGIN = 5;
-    public const MAX_PER_IP = 20;
+    public const MAX_PER_IP = 10;
     public const DECAY_SECONDS = 300;
 
     public function __construct(private string $login, private string $ip)
@@ -25,7 +27,11 @@ class LoginThrottle
     /** Segundos que faltan si está bloqueado; null si puede intentar. */
     public function blockedFor(): ?int
     {
-        foreach ([[$this->loginKey(), self::MAX_PER_LOGIN], [$this->ipKey(), self::MAX_PER_IP]] as [$key, $max]) {
+        $checks = [[$this->loginKey(), self::MAX_PER_LOGIN]];
+        if (! \App\Services\Security\SecurityGuard::isTrusted($this->ip)) {
+            $checks[] = [$this->ipKey(), self::MAX_PER_IP];
+        }
+        foreach ($checks as [$key, $max]) {
             if (RateLimiter::tooManyAttempts($key, $max)) {
                 return max(1, RateLimiter::availableIn($key));
             }

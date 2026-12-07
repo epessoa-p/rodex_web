@@ -11,7 +11,7 @@ use App\Http\Controllers\Workshop\WorkshopDashboardController;
 use Illuminate\Support\Facades\Route;
 
 // ── Seguimiento público de la OT (SIN autenticación) ──────────
-Route::get('/ot/{token}', [PublicWorkOrderController::class, 'show'])->name('workshop.public.track');
+Route::get('/ot/{token}', [PublicWorkOrderController::class, 'show'])->name('workshop.public.track')->middleware('throttle:60,1');
 
 Route::middleware(['auth', 'plan:workshop'])->group(function () {
 

@@ -81,6 +81,13 @@
                     <i class="bi bi-person-gear"></i> Usuarios
                 </a>
             </li>
+            @if(\App\Services\Security\SecurityGuard::ready())
+            <li class="nav-item">
+                <a class="nav-link app-link {{ request()->routeIs('security.*') ? 'active' : '' }}" href="{{ route('security.index') }}">
+                    <i class="bi bi-shield-check"></i> Seguridad
+                </a>
+            </li>
+            @endif
             <li class="nav-item">
                 <a class="nav-link app-link {{ request()->routeIs('roles.*') ? 'active' : '' }}" href="{{ route('roles.index') }}">
                     <i class="bi bi-shield-lock"></i> Roles
@@ -897,6 +904,9 @@
             <ul class="nav flex-column gap-1 mb-3">
                 <li><a class="nav-link app-link {{ request()->routeIs('companies.*') ? 'active' : '' }}" href="{{ route('companies.index') }}"><i class="bi bi-building me-2"></i>Empresas</a></li>
                 <li><a class="nav-link app-link {{ request()->routeIs('users.*') ? 'active' : '' }}" href="{{ route('users.index') }}"><i class="bi bi-person-gear me-2"></i>Usuarios</a></li>
+                @if(\App\Services\Security\SecurityGuard::ready())
+                <li><a class="nav-link app-link {{ request()->routeIs('security.*') ? 'active' : '' }}" href="{{ route('security.index') }}"><i class="bi bi-shield-check me-2"></i>Seguridad</a></li>
+                @endif
                 <li><a class="nav-link app-link {{ request()->routeIs('roles.*') ? 'active' : '' }}" href="{{ route('roles.index') }}"><i class="bi bi-shield-lock me-2"></i>Roles</a></li>
                 <li><a class="nav-link app-link {{ request()->routeIs('subscriptions.*') ? 'active' : '' }}" href="{{ route('subscriptions.index') }}"><i class="bi bi-credit-card me-2"></i>Suscripciones</a></li>
                 <li><a class="nav-link app-link {{ request()->routeIs('plans.*') ? 'active' : '' }}" href="{{ route('plans.index') }}"><i class="bi bi-box-seam me-2"></i>Planes</a></li>

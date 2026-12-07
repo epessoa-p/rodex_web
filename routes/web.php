@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\Route;
 // Guest routes
 Route::middleware('guest')->group(function () {
     Route::get('/login',  [LoginController::class, 'showLoginForm'])->name('login');
-    Route::post('/login', [LoginController::class, 'login'])->name('login.store');
+    Route::post('/login', [LoginController::class, 'login'])->name('login.store')->middleware('throttle:20,1');
 });
 
 // Authenticated routes
@@ -115,6 +115,15 @@ Route::middleware('auth')->group(function () {
         Route::put('/{user}',                                [UserController::class, 'update'])->name('update')->middleware('check-permission:users.edit');
         Route::post('/{user}/assign-role/{company}/{role}',  [UserController::class, 'assignRole'])->name('assign-role')->middleware('check-permission:users.edit');
         Route::delete('/{user}',                             [UserController::class, 'destroy'])->name('destroy')->middleware('check-permission:users.delete');
+    });
+
+    // Seguridad (solo PLATAFORMA): intentos de login, IPs bloqueadas y de confianza.
+    Route::middleware('check-role:super_admin')->prefix('admin/security')->name('security.')->group(function () {
+        Route::get('/',                       [\App\Http\Controllers\Admin\SecurityController::class, 'index'])->name('index');
+        Route::post('/block',                 [\App\Http\Controllers\Admin\SecurityController::class, 'block'])->name('block');
+        Route::delete('/blocked/{blockedIp}', [\App\Http\Controllers\Admin\SecurityController::class, 'unblock'])->name('unblock');
+        Route::post('/trusted',               [\App\Http\Controllers\Admin\SecurityController::class, 'trust'])->name('trust');
+        Route::delete('/trusted/{trustedIp}', [\App\Http\Controllers\Admin\SecurityController::class, 'untrust'])->name('untrust');
     });
 
     // ── Sucursales ────────────────────────────────────────────────

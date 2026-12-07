@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\Security\SecurityGuard;
 use App\Support\LoginThrottle;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -28,7 +29,11 @@ class AuthController extends Controller
 
         // Freno a la adivinación de contraseñas (mismo contador que la web).
         $throttle = new LoginThrottle($login, (string) $request->ip());
+        $log = fn (bool $ok, ?int $uid = null) => SecurityGuard::record(
+            $login, (string) $request->ip(), $ok, 'api', $uid, $request->userAgent()
+        );
         if ($wait = $throttle->blockedFor()) {
+            $log(false);
             return response()->json([
                 'message' => LoginThrottle::message($wait),
                 'code'    => 'too_many_attempts',
@@ -39,6 +44,7 @@ class AuthController extends Controller
 
         if (! $user || ! Hash::check($data['password'], $user->password)) {
             $throttle->failed();
+            $log(false, $user?->id);
             throw ValidationException::withMessages([
                 'email' => ['Las credenciales no son válidas.'],
             ]);
@@ -51,6 +57,7 @@ class AuthController extends Controller
         }
 
         $throttle->succeeded();
+        $log(true, $user->id);
 
         // Higiene: fuera los tokens ya vencidos de este usuario.
         $user->tokens()->where('expires_at', '<', now())->delete();

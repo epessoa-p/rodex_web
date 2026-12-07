@@ -33,6 +33,17 @@ return Application::configure(basePath: dirname(__DIR__))
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // IP real detrás de Cloudflare/balanceador: TRUSTED_PROXIES=* en .env.
+        // Vacío = no se confía en cabeceras de proxy (la IP es la de la conexión).
+        if ($proxies = env('TRUSTED_PROXIES')) {
+            $middleware->trustProxies(at: $proxies === '*' ? '*' : array_map('trim', explode(',', $proxies)));
+        }
+
+        // Seguridad: IPs bloqueadas fuera antes que nada; cabeceras del navegador.
+        // (append: corre después de TrustProxies, así ve la IP real del visitante)
+        $middleware->append(\App\Http\Middleware\BlockBlockedIp::class);
+        $middleware->append(\App\Http\Middleware\SecurityHeaders::class);
+
         // 1) SetTenant fija la empresa activa (aísla los datos por global scope).
         // 2) EnsureSubscriptionActive corta el acceso si la suscripción venció.
         $middleware->web(append: [
