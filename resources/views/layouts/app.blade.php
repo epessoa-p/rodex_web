@@ -658,7 +658,8 @@
         @php
             $canPriceIntel = (auth()->user()->is_super_admin || auth()->user()->hasPermissionInCompany('price-intel.view', $currentCompany))
                 && $currentCompany?->planAllows('inventory') && \App\Models\Pricing\Competitor::ready();
-            $piTab = request()->routeIs('price-intel.*') ? (request('tab') ?: 'alerts') : null;
+            $piTab = request()->routeIs('price-intel.board*') ? 'board'
+                : (request()->routeIs('price-intel.*') ? (request('tab') ?: 'alerts') : null);
             $piItems = [
                 'alerts'       => ['bi-bell',  'Alertas de precio'],
                 'products'     => ['bi-shop',  'Competencia'],
@@ -666,13 +667,18 @@
                 'observations' => ['bi-tags',  'Precios registrados'],
                 'competitors'  => ['bi-people', 'Competidores'],
             ];
+            // Tablero primero (si su SQL ya corrió); el resto son pestañas del análisis.
+            $piItems = collect($piItems)->map(fn ($v, $k) => [...$v, route('price-intel.index', ['tab' => $k])])->all();
+            if ($canPriceIntel && \App\Models\Pricing\MarketCell::ready()) {
+                $piItems = ['board' => ['bi-grid-3x3-gap', 'Tablero', route('price-intel.board')]] + $piItems;
+            }
         @endphp
         @if($canPriceIntel)
         <div class="sidebar-section-title mt-4" data-sec="mercado">Mercado</div>
         <ul class="nav flex-column gap-1">
-            @foreach($piItems as $piKey => [$piIcon, $piLabel])
+            @foreach($piItems as $piKey => [$piIcon, $piLabel, $piUrl])
             <li class="nav-item">
-                <a class="nav-link app-link {{ $piTab === $piKey ? 'active' : '' }}" href="{{ route('price-intel.index', ['tab' => $piKey]) }}">
+                <a class="nav-link app-link {{ $piTab === $piKey ? 'active' : '' }}" href="{{ $piUrl }}">
                     <i class="bi {{ $piIcon }}"></i> {{ $piLabel }}
                 </a>
             </li>
@@ -1151,8 +1157,8 @@
             @if($canPriceIntel)
             <div class="sidebar-section-title" data-sec="mercado">Mercado</div>
             <ul class="nav flex-column gap-1 mb-3">
-                @foreach($piItems as $piKey => [$piIcon, $piLabel])
-                <li><a class="nav-link app-link {{ $piTab === $piKey ? 'active' : '' }}" href="{{ route('price-intel.index', ['tab' => $piKey]) }}"><i class="bi {{ $piIcon }} me-2"></i>{{ $piLabel }}</a></li>
+                @foreach($piItems as $piKey => [$piIcon, $piLabel, $piUrl])
+                <li><a class="nav-link app-link {{ $piTab === $piKey ? 'active' : '' }}" href="{{ $piUrl }}"><i class="bi {{ $piIcon }} me-2"></i>{{ $piLabel }}</a></li>
                 @endforeach
             </ul>
             @endif

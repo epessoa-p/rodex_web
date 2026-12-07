@@ -57,3 +57,17 @@ Solo aparecen los que tienen precios de competencia, compras con proveedor o cot
 
 **¿Cuenta un precio viejo de la competencia?**
 Se usan los de los últimos 90 días, y de cada tienda solo el más reciente.
+
+## Tablero de mercado
+
+En **Mercado → Tablero** ves los precios de la competencia en una matriz. Arriba eliges qué va en las **filas** y qué en las **columnas**: productos, competidores o marcas. El botón **⇄** las intercambia.
+
+- Cada celda muestra el precio más bajo de la tienda y tu posición: **rojo** si estás más caro, **verde** si estás más barato y **gris** si están parejos.
+- Haz clic en una celda para abrir el panel lateral. Ahí puedes:
+  - ver el historial de precios y sus fotos;
+  - ponerle una **etiqueta** (Revisar, Oportunidad, Atención o Negociar);
+  - dejar **comentarios** para tu equipo o crear **tareas** con casilla;
+  - **registrar un precio** nuevo sin salir del tablero.
+- La celda «producto × tienda» es la misma que «tienda × producto»: las notas se ven en las dos vistas.
+
+> Para que el cruce **Producto × Marca** sea útil, al registrar un precio elige la **marca que ofrece la tienda**. Si no la eliges, se usa la marca de tu producto.

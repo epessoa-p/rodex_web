@@ -23,7 +23,7 @@ class PriceObservation extends Model
     ];
 
     protected $fillable = [
-        'company_id', 'product_id', 'source_type', 'competitor_id', 'supplier_id',
+        'company_id', 'product_id', 'source_type', 'competitor_id', 'supplier_id', 'brand_id',
         'price', 'observed_at', 'photo_path', 'notes', 'user_id',
     ];
 
@@ -45,6 +45,12 @@ class PriceObservation extends Model
     public function supplier(): BelongsTo
     {
         return $this->belongsTo(Supplier::class)->withTrashed();
+    }
+
+    /** Marca que ofrece la tienda (vacío = la del producto). */
+    public function brand(): BelongsTo
+    {
+        return $this->belongsTo(\App\Models\Inventory\ProductBrand::class, 'brand_id')->withTrashed();
     }
 
     public function user(): BelongsTo

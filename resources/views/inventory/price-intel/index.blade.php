@@ -323,6 +323,12 @@
                     <option value="">Proveedor…</option>
                     @foreach($suppliers as $s)<option value="{{ $s->id }}">{{ $s->name }}</option>@endforeach
                 </select>
+                @if(\App\Models\Pricing\MarketCell::ready())
+                <select name="brand_id" class="form-select mb-2" title="La marca que ofrece la tienda">
+                    <option value="">Marca: la del producto</option>
+                    @foreach(\App\Models\Inventory\ProductBrand::where('active', true)->orderBy('name')->get(['id', 'name']) as $b)<option value="{{ $b->id }}">{{ $b->name }}</option>@endforeach
+                </select>
+                @endif
                 <div class="row g-2 mb-2">
                     <div class="col-6"><div class="input-group"><span class="input-group-text">{{ $sym }}</span>
                         <input type="number" step="0.01" min="0.01" name="price" class="form-control text-end" placeholder="Precio *" required></div></div>

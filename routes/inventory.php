@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Catalog\PublicCatalogController;
 use App\Http\Controllers\Inventory\CatalogController;
+use App\Http\Controllers\Inventory\MarketBoardController;
 use App\Http\Controllers\Inventory\PriceIntelController;
 use App\Http\Controllers\Inventory\ProductController;
 use App\Http\Controllers\Inventory\ProductBrandController;
@@ -34,6 +35,15 @@ Route::middleware(['auth', 'plan:inventory'])->group(function () {
         Route::delete('/observations/{observation}', [PriceIntelController::class, 'destroyObservation'])->name('observations.destroy')->middleware('check-permission:price-intel.capture');
         Route::post('/competitors',              [PriceIntelController::class, 'storeCompetitor'])->name('competitors.store')->middleware('check-permission:price-intel.capture');
         Route::put('/competitors/{competitor}',  [PriceIntelController::class, 'updateCompetitor'])->name('competitors.update')->middleware('check-permission:price-intel.capture');
+
+        // Tablero de mercado (matriz con comentarios por celda)
+        Route::get('/board',                     [MarketBoardController::class, 'index'])->name('board')->middleware('check-permission:price-intel.view');
+        Route::get('/board/cell',                [MarketBoardController::class, 'cell'])->name('board.cell')->middleware('check-permission:price-intel.view');
+        Route::get('/board/products',            [MarketBoardController::class, 'products'])->name('board.products')->middleware('check-permission:price-intel.capture');
+        Route::post('/board/cell/flag',          [MarketBoardController::class, 'flag'])->name('board.flag')->middleware('check-permission:price-intel.capture');
+        Route::post('/board/cell/comments',      [MarketBoardController::class, 'comment'])->name('board.comments.store')->middleware('check-permission:price-intel.capture');
+        Route::patch('/board/comments/{comment}', [MarketBoardController::class, 'toggle'])->name('board.comments.toggle')->middleware('check-permission:price-intel.capture');
+        Route::delete('/board/comments/{comment}', [MarketBoardController::class, 'destroyComment'])->name('board.comments.destroy')->middleware('check-permission:price-intel.capture');
     });
 
     // ── Inventario (listado editable + migración) ─────────────────────────────

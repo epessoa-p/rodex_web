@@ -92,10 +92,17 @@ class PriceIntelController extends Controller
         $data['photo_path'] = $request->hasFile('photo')
             ? $request->file('photo')->store('company/' . auth()->user()->getCurrentCompany()->id . '/price-intel', 'public')
             : null;
-        PriceObservation::create($data + [
+        if (($data['brand_id'] ?? null) !== null && ! \App\Models\Pricing\MarketCell::ready()) {
+            unset($data['brand_id']); // SQL del tablero aún sin correr
+        }
+        $obs = PriceObservation::create($data + [
             'company_id' => auth()->user()->getCurrentCompany()->id,
             'user_id'    => auth()->id(),
         ]);
+
+        if ($request->wantsJson()) {
+            return response()->json(['id' => $obs->id], 201);
+        }
 
         return back()->with('success', 'Precio registrado.');
     }
@@ -154,6 +161,7 @@ class PriceIntelController extends Controller
             'source_type'   => ['required', Rule::in(array_keys(PriceObservation::TYPES))],
             'competitor_id' => ['nullable', 'required_if:source_type,competitor', Rule::exists('competitors', 'id')->where('company_id', $cid)],
             'supplier_id'   => ['nullable', 'required_if:source_type,supplier_quote', Rule::exists('suppliers', 'id')->where('company_id', $cid)],
+            'brand_id'      => ['nullable', Rule::exists('product_brands', 'id')->where('company_id', $cid)],
             'price'         => ['required', 'numeric', 'min:0.01'],
             'observed_at'   => ['nullable', 'date', 'before_or_equal:today'],
             'notes'         => ['nullable', 'string', 'max:500'],

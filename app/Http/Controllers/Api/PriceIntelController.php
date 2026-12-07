@@ -34,6 +34,10 @@ class PriceIntelController extends Controller
                 ->sortBy(fn ($c) => [$cRank[$c->id] ?? 999, $c->name])->values(),
             'suppliers'   => Supplier::where('company_id', $cid)->orderBy('name')->get(['id', 'name'])
                 ->sortBy(fn ($s) => [$sRank[$s->id] ?? 999, $s->name])->values(),
+            // Marca que ofrece la tienda (opcional). Vacía si falta el SQL del tablero.
+            'brands'      => \App\Models\Pricing\MarketCell::ready()
+                ? \App\Models\Inventory\ProductBrand::where('company_id', $cid)->where('active', true)->orderBy('name')->get(['id', 'name'])
+                : [],
         ]);
     }
 
@@ -60,6 +64,7 @@ class PriceIntelController extends Controller
             'source_type'   => ['required', Rule::in(array_keys(PriceObservation::TYPES))],
             'competitor_id' => ['nullable', 'required_if:source_type,competitor', Rule::exists('competitors', 'id')->where('company_id', $cid)],
             'supplier_id'   => ['nullable', 'required_if:source_type,supplier_quote', Rule::exists('suppliers', 'id')->where('company_id', $cid)],
+            'brand_id'      => ['nullable', Rule::exists('product_brands', 'id')->where('company_id', $cid)],
             'price'         => ['required', 'numeric', 'min:0.01'],
             'observed_at'   => ['nullable', 'date', 'before_or_equal:today'],
             'notes'         => ['nullable', 'string', 'max:500'],
@@ -75,7 +80,8 @@ class PriceIntelController extends Controller
             'source_type'   => $data['source_type'],
             'competitor_id' => $data['source_type'] === 'competitor' ? $data['competitor_id'] : null,
             'supplier_id'   => $data['source_type'] === 'supplier_quote' ? $data['supplier_id'] : null,
-            'price'         => $data['price'],
+            'brand_id'      => $data['brand_id'] ?? null,
+            'price'       => $data['price'],
             'observed_at'   => $data['observed_at'] ?? today()->toDateString(),
             'notes'         => $data['notes'] ?? null,
             'photo_path'    => $request->hasFile('photo')
