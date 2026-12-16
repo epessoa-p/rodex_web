@@ -38,6 +38,10 @@ Route::middleware(['auth:sanctum', 'api.fresh'])->group(function () {
 
         Route::get('me', [AuthController::class, 'me']);
 
+        // Campanita: avisos (según permisos y plan) + novedades de Rodex.
+        Route::get('notifications', [\App\Http\Controllers\Api\NotificationController::class, 'index']);
+        Route::post('notifications/updates/seen', [\App\Http\Controllers\Api\NotificationController::class, 'seen']);
+
         // ── Gastos y pago a personal (Pagos → Gastos / Personal) (plan: cash) ──
         Route::middleware('api.plan:cash')->group(function () {
             Route::get('expenses/overview', [\App\Http\Controllers\Api\ExpenseController::class, 'overview'])

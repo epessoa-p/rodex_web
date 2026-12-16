@@ -64,3 +64,12 @@ Por seguridad, después de 5 contraseñas incorrectas seguidas (o 10 desde la mi
 
 **Me sale "Acceso bloqueado".**
 Desde tu conexión hubo muchos intentos fallidos y el sistema la bloqueó 24 horas para proteger tus datos. Pide al administrador del sistema que la desbloquee en **Sistema → Seguridad**. Si pasa seguido en tu oficina, puede marcar esa conexión como **de confianza**.
+
+## Notificaciones (la campanita)
+
+Arriba a la derecha está la **campanita** 🔔. El número rojo indica cuántas cosas requieren tu atención.
+
+- **Avisos:** productos agotados o con stock bajo, préstamos y cuotas vencidas, compras por pagar, citas de hoy, OTs terminadas sin entregar, caja abierta desde un día anterior, alertas de precio y vencimiento de la suscripción. Solo ves los de los módulos a los que tienes acceso. Toca un aviso para ir a la pantalla y resolverlo; cuando lo resuelves, el aviso desaparece solo.
+- **Novedades:** lo nuevo y lo mejorado en Rodex. Las que aún no leíste aparecen marcadas. Todas están en **Ver todas las novedades**.
+
+La campanita también está en la app, en la pantalla de inicio.

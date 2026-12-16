@@ -88,6 +88,13 @@
                 </a>
             </li>
             @endif
+            @if(auth()->user()->is_super_admin && \App\Models\SystemUpdate::ready())
+            <li class="nav-item">
+                <a class="nav-link app-link {{ request()->routeIs('system-updates.*') ? 'active' : '' }}" href="{{ route('system-updates.index') }}">
+                    <i class="bi bi-megaphone"></i> Novedades
+                </a>
+            </li>
+            @endif
             <li class="nav-item">
                 <a class="nav-link app-link {{ request()->routeIs('roles.*') ? 'active' : '' }}" href="{{ route('roles.index') }}">
                     <i class="bi bi-shield-lock"></i> Roles
@@ -806,6 +813,7 @@
                 </div>
 
                 <div class="d-flex align-items-center gap-2">
+                    @include('partials.notifications-bell')
                     <a class="btn btn-icon" href="{{ $manualHelp ? route('manual.show', $manualHelp['slug']) : route('manual.index') }}"
                        title="{{ $manualHelp ? 'Ayuda: ' . $manualHelp['title'] : 'Manual de usuario' }}" aria-label="Ayuda">
                         <i class="bi bi-question-circle"></i>
@@ -906,6 +914,9 @@
                 <li><a class="nav-link app-link {{ request()->routeIs('users.*') ? 'active' : '' }}" href="{{ route('users.index') }}"><i class="bi bi-person-gear me-2"></i>Usuarios</a></li>
                 @if(\App\Services\Security\SecurityGuard::ready())
                 <li><a class="nav-link app-link {{ request()->routeIs('security.*') ? 'active' : '' }}" href="{{ route('security.index') }}"><i class="bi bi-shield-check me-2"></i>Seguridad</a></li>
+                @endif
+                @if(\App\Models\SystemUpdate::ready())
+                <li><a class="nav-link app-link {{ request()->routeIs('system-updates.*') ? 'active' : '' }}" href="{{ route('system-updates.index') }}"><i class="bi bi-megaphone me-2"></i>Novedades</a></li>
                 @endif
                 <li><a class="nav-link app-link {{ request()->routeIs('roles.*') ? 'active' : '' }}" href="{{ route('roles.index') }}"><i class="bi bi-shield-lock me-2"></i>Roles</a></li>
                 <li><a class="nav-link app-link {{ request()->routeIs('subscriptions.*') ? 'active' : '' }}" href="{{ route('subscriptions.index') }}"><i class="bi bi-credit-card me-2"></i>Suscripciones</a></li>
@@ -1415,9 +1426,68 @@
         min-width: 0;
     }
 
-    /* Sidebar colapsado (toggle hamburguesa en escritorio) */
-    .app-shell.sidebar-collapsed .app-sidebar { display: none; }
-    .app-shell.sidebar-collapsed .app-sidebar::before { display: none; }
+    /* Sidebar colapsado (toggle hamburguesa en escritorio): no se oculta del
+       todo, queda un riel angosto con solo los iconos (el nombre sale como
+       tooltip). Solo escritorio: en móvil se usa el offcanvas. */
+    .app-sidebar { transition: width .2s ease, padding .2s ease; }
+    @media (min-width: 992px) {
+        .app-shell.sidebar-collapsed .app-sidebar {
+            width: 72px;
+            padding: 14px 8px;
+            overflow-x: hidden;
+            scrollbar-width: none;
+        }
+        .app-shell.sidebar-collapsed .app-sidebar::-webkit-scrollbar { display: none; }
+
+        /* Marca: solo el logo, más chico */
+        .app-shell.sidebar-collapsed .app-sidebar .sidebar-brand {
+            justify-content: center;
+            padding: 2px 0 12px;
+            margin-bottom: 10px;
+            gap: 0;
+        }
+        .app-shell.sidebar-collapsed .app-sidebar .brand-title,
+        .app-shell.sidebar-collapsed .app-sidebar .brand-global-name,
+        .app-shell.sidebar-collapsed .app-sidebar .brand-subtitle { display: none !important; }
+        .app-shell.sidebar-collapsed .app-sidebar .brand-icon { width: 42px; height: 42px; border-radius: 10px; }
+        .app-shell.sidebar-collapsed .app-sidebar .brand-global img { max-width: 44px; border-radius: 10px; }
+
+        /* Títulos de sección: solo el punto de color, como separador */
+        .app-shell.sidebar-collapsed .app-sidebar .sidebar-section-title {
+            font-size: 0;
+            padding: 6px 0;
+            margin: 10px 0 0;
+            justify-content: center !important;
+            pointer-events: none;
+        }
+        .app-shell.sidebar-collapsed .app-sidebar .sidebar-section-title:first-of-type { margin-top: 2px; }
+        .app-shell.sidebar-collapsed .app-sidebar .sidebar-section-title .sec-chevron { display: none; }
+        .app-shell.sidebar-collapsed .app-sidebar .sidebar-section-title[data-sec]::before { margin-right: 0; }
+        .app-shell.sidebar-collapsed .app-sidebar .sidebar-section-title:has(+ ul.nav-section-hidden) {
+            border-bottom: 0;
+            border-radius: 9px 9px 0 0;
+        }
+
+        /* Todas las secciones abiertas (el acordeón no aplica en el riel) */
+        .app-shell.sidebar-collapsed .app-sidebar ul.nav-section-hidden { display: flex !important; }
+        .app-shell.sidebar-collapsed .app-sidebar .nav.flex-column { margin: 0 0 2px; padding: 4px; }
+
+        /* Enlaces: solo el icono, centrado */
+        .app-shell.sidebar-collapsed .app-sidebar .app-link {
+            font-size: 0;
+            gap: 0;
+            justify-content: center;
+            padding: 9px 0;
+        }
+        .app-shell.sidebar-collapsed .app-sidebar .app-link i { font-size: 1.1rem; width: auto; }
+        .app-shell.sidebar-collapsed .app-sidebar .app-link .badge {
+            position: absolute;
+            top: 1px; right: 1px;
+            font-size: .58rem;
+            padding: .2em .4em;
+            margin: 0 !important;
+        }
+    }
 
     /* ── Topbar (oscuro elegante con acento rojo) ───────────────── */
     .app-topbar {
@@ -1751,10 +1821,25 @@
         const toggle = document.getElementById('sidebarToggle');
         if (!shell || !toggle) return;
         const KEY = 'vrSidebarCollapsed';
+        // En el riel de iconos el nombre de cada opción sale como tooltip.
+        const links = document.querySelectorAll('.app-sidebar .app-link');
+        links.forEach(function (a) {
+            a.dataset.label = (a.textContent || '').replace(/\s+/g, ' ').trim();
+        });
+        function syncTitles() {
+            const collapsed = shell.classList.contains('sidebar-collapsed');
+            links.forEach(function (a) {
+                if (collapsed) a.setAttribute('title', a.dataset.label);
+                else a.removeAttribute('title');
+            });
+            toggle.setAttribute('title', collapsed ? 'Expandir menú' : 'Contraer menú');
+        }
         if (localStorage.getItem(KEY) === '1') shell.classList.add('sidebar-collapsed');
+        syncTitles();
         toggle.addEventListener('click', function () {
             shell.classList.toggle('sidebar-collapsed');
             localStorage.setItem(KEY, shell.classList.contains('sidebar-collapsed') ? '1' : '0');
+            syncTitles();
         });
     }
 

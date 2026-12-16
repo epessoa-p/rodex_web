@@ -30,13 +30,19 @@ class LoginController extends Controller
             if ($wait = $throttle->blockedFor()) {
                 $log(false);
                 return back()->withInput($request->only('email'))
-                    ->withErrors(['email' => LoginThrottle::message($wait)]);
+                    ->withErrors(['email' => LoginThrottle::message($wait)])
+                    ->with('login_wait', $wait); // la vista desactiva el botón con cuenta regresiva
             }
 
             if (!Auth::attempt([$field => $login, 'password' => $request->password], $request->boolean('remember'))) {
-                $throttle->failed();
+                $wait = $throttle->failedAndCheck();
                 $log(false);
-                return back()->withErrors(['email' => 'Las credenciales no son válidas']);
+                if ($wait) {
+                    return back()->withInput($request->only('email'))
+                        ->withErrors(['email' => 'Las credenciales no son válidas. ' . LoginThrottle::message($wait)])
+                        ->with('login_wait', $wait);
+                }
+                return back()->withInput($request->only('email'))->withErrors(['email' => 'Las credenciales no son válidas']);
             }
 
             $throttle->succeeded();

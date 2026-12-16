@@ -46,6 +46,17 @@ class LoginThrottle
         RateLimiter::hit($this->ipKey(), self::DECAY_SECONDS);
     }
 
+    /**
+     * Registra el fallo y devuelve los segundos de espera si con este fallo
+     * quedó frenado (así el aviso sale en el mismo intento, no en el siguiente).
+     */
+    public function failedAndCheck(): ?int
+    {
+        $this->failed();
+
+        return $this->blockedFor();
+    }
+
     public function succeeded(): void
     {
         RateLimiter::clear($this->loginKey());

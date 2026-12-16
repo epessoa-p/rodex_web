@@ -32,19 +32,26 @@ class AuthController extends Controller
         $log = fn (bool $ok, ?int $uid = null) => SecurityGuard::record(
             $login, (string) $request->ip(), $ok, 'api', $uid, $request->userAgent()
         );
+        // retry_after: la app desactiva el botón con cuenta regresiva.
+        $locked = fn (int $wait, string $prefix = '') => response()->json([
+            'message'     => $prefix . LoginThrottle::message($wait),
+            'code'        => 'too_many_attempts',
+            'retry_after' => $wait,
+        ], 429)->header('Retry-After', (string) $wait);
+
         if ($wait = $throttle->blockedFor()) {
             $log(false);
-            return response()->json([
-                'message' => LoginThrottle::message($wait),
-                'code'    => 'too_many_attempts',
-            ], 429)->header('Retry-After', (string) $wait);
+            return $locked($wait);
         }
 
         $user = User::where($field, $login)->first();
 
         if (! $user || ! Hash::check($data['password'], $user->password)) {
-            $throttle->failed();
+            $wait = $throttle->failedAndCheck();
             $log(false, $user?->id);
+            if ($wait) {
+                return $locked($wait, 'Las credenciales no son válidas. ');
+            }
             throw ValidationException::withMessages([
                 'email' => ['Las credenciales no son válidas.'],
             ]);

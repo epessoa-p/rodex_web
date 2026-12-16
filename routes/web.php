@@ -117,6 +117,22 @@ Route::middleware('auth')->group(function () {
         Route::delete('/{user}',                             [UserController::class, 'destroy'])->name('destroy')->middleware('check-permission:users.delete');
     });
 
+    // Campanita: avisos + novedades (cualquier usuario con sesión).
+    Route::get('/notifications',               [\App\Http\Controllers\NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('/notifications/updates/seen', [\App\Http\Controllers\NotificationController::class, 'seen'])->name('notifications.seen');
+    Route::get('/novedades',                   [\App\Http\Controllers\NotificationController::class, 'updates'])->name('notifications.updates');
+
+    // Novedades de Rodex (solo PLATAFORMA): lo que aparece en la campanita.
+    Route::middleware('check-role:super_admin')->prefix('admin/system-updates')->name('system-updates.')->group(function () {
+        Route::get('/',                        [\App\Http\Controllers\Admin\SystemUpdateController::class, 'index'])->name('index');
+        Route::get('/create',                  [\App\Http\Controllers\Admin\SystemUpdateController::class, 'create'])->name('create');
+        Route::post('/',                       [\App\Http\Controllers\Admin\SystemUpdateController::class, 'store'])->name('store');
+        Route::get('/{systemUpdate}/edit',     [\App\Http\Controllers\Admin\SystemUpdateController::class, 'edit'])->name('edit');
+        Route::put('/{systemUpdate}',          [\App\Http\Controllers\Admin\SystemUpdateController::class, 'update'])->name('update');
+        Route::patch('/{systemUpdate}/toggle', [\App\Http\Controllers\Admin\SystemUpdateController::class, 'toggle'])->name('toggle');
+        Route::delete('/{systemUpdate}',       [\App\Http\Controllers\Admin\SystemUpdateController::class, 'destroy'])->name('destroy');
+    });
+
     // Seguridad (solo PLATAFORMA): intentos de login, IPs bloqueadas y de confianza.
     Route::middleware('check-role:super_admin')->prefix('admin/security')->name('security.')->group(function () {
         Route::get('/',                       [\App\Http\Controllers\Admin\SecurityController::class, 'index'])->name('index');
