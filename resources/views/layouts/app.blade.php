@@ -1452,42 +1452,77 @@
         .app-shell.sidebar-collapsed .app-sidebar .brand-icon { width: 42px; height: 42px; border-radius: 10px; }
         .app-shell.sidebar-collapsed .app-sidebar .brand-global img { max-width: 44px; border-radius: 10px; }
 
-        /* Títulos de sección: solo el punto de color, como separador */
+        /* Secciones: solo su icono. Al pasar el mouse se abre un menú
+           flotante a la derecha con los módulos de esa sección. */
         .app-shell.sidebar-collapsed .app-sidebar .sidebar-section-title {
             font-size: 0;
-            padding: 6px 0;
-            margin: 10px 0 0;
+            padding: 0;
+            height: 44px;
+            margin: 6px 0 0;
             justify-content: center !important;
-            pointer-events: none;
+            border: 1px solid transparent;
+            border-radius: 10px !important;
+            background: transparent;
+            position: relative;
         }
         .app-shell.sidebar-collapsed .app-sidebar .sidebar-section-title:first-of-type { margin-top: 2px; }
-        .app-shell.sidebar-collapsed .app-sidebar .sidebar-section-title .sec-chevron { display: none; }
-        .app-shell.sidebar-collapsed .app-sidebar .sidebar-section-title[data-sec]::before { margin-right: 0; }
-        .app-shell.sidebar-collapsed .app-sidebar .sidebar-section-title:has(+ ul.nav-section-hidden) {
-            border-bottom: 0;
-            border-radius: 9px 9px 0 0;
+        .app-shell.sidebar-collapsed .app-sidebar .sidebar-section-title .sec-chevron,
+        .app-shell.sidebar-collapsed .app-sidebar .sidebar-section-title[data-sec]::before { display: none; }
+        .app-shell.sidebar-collapsed .app-sidebar .sidebar-section-title .sec-icon {
+            display: inline-block;
+            font-size: 1.2rem;
+            color: color-mix(in srgb, var(--sec, #b0b0b6) 85%, #fff);
         }
-
-        /* Todas las secciones abiertas (el acordeón no aplica en el riel) */
-        .app-shell.sidebar-collapsed .app-sidebar ul.nav-section-hidden { display: flex !important; }
-        .app-shell.sidebar-collapsed .app-sidebar .nav.flex-column { margin: 0 0 2px; padding: 4px; }
-
-        /* Enlaces: solo el icono, centrado */
-        .app-shell.sidebar-collapsed .app-sidebar .app-link {
-            font-size: 0;
-            gap: 0;
-            justify-content: center;
-            padding: 9px 0;
+        .app-shell.sidebar-collapsed .app-sidebar .sidebar-section-title:hover,
+        .app-shell.sidebar-collapsed .app-sidebar .sidebar-section-title.flyout-on {
+            background: rgba(255,255,255,0.07);
+            border-color: rgba(255,255,255,0.12);
         }
-        .app-shell.sidebar-collapsed .app-sidebar .app-link i { font-size: 1.1rem; width: auto; }
-        .app-shell.sidebar-collapsed .app-sidebar .app-link .badge {
+        /* Aviso pendiente dentro de la sección (ej. préstamos vencidos) */
+        .app-shell.sidebar-collapsed .app-sidebar .sidebar-section-title:has(+ ul .badge)::after {
+            content: '';
             position: absolute;
-            top: 1px; right: 1px;
-            font-size: .58rem;
-            padding: .2em .4em;
-            margin: 0 !important;
+            top: 6px; right: 8px;
+            width: 8px; height: 8px;
+            border-radius: 50%;
+            background: #dc3545;
+            box-shadow: 0 0 0 2px var(--brand-black);
         }
+
+        /* Listas ocultas en el riel… */
+        .app-shell.sidebar-collapsed .app-sidebar ul.nav.flex-column { display: none !important; }
+        /* …salvo la que está abierta como menú flotante */
+        .app-shell.sidebar-collapsed .app-sidebar ul.nav.flex-column.flyout-open {
+            display: flex !important;
+            position: fixed;
+            left: 70px;
+            width: 240px;
+            margin: 0;
+            padding: 6px;
+            overflow-y: auto;
+            background: var(--brand-black);
+            border: 1px solid rgba(255,255,255,0.12);
+            border-left: 3px solid var(--sec, var(--brand-red));
+            border-radius: 10px;
+            box-shadow: 0 12px 32px rgba(0,0,0,.45);
+            z-index: 1060;
+            animation: flyoutIn .12s ease-out;
+        }
+        .app-shell.sidebar-collapsed .app-sidebar ul.nav.flex-column.flyout-open::before {
+            content: attr(data-title);
+            display: block;
+            padding: 6px 10px 8px;
+            color: #fff;
+            font-size: .7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .12em;
+            border-bottom: 1px solid rgba(255,255,255,0.08);
+            margin-bottom: 4px;
+        }
+        @keyframes flyoutIn { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; transform: none; } }
     }
+    .sidebar-section-title .sec-icon { display: none; }
 
     /* ── Topbar (oscuro elegante con acento rojo) ───────────────── */
     .app-topbar {
@@ -1770,6 +1805,10 @@
             applyState(title, list, open);
 
             title.addEventListener('click', function () {
+                // En el riel contraído el clic abre el menú flotante, no el acordeón.
+                const shell = title.closest('.app-shell');
+                if (title.closest('.app-sidebar') && shell && shell.classList.contains('sidebar-collapsed')
+                    && window.innerWidth >= 992) return;
                 const nowOpen = title.classList.contains('collapsed'); // si estaba colapsada → abrir
                 applyState(title, list, nowOpen);
                 localStorage.setItem(key, nowOpen ? 'open' : 'closed');
@@ -1821,22 +1860,87 @@
         const toggle = document.getElementById('sidebarToggle');
         if (!shell || !toggle) return;
         const KEY = 'vrSidebarCollapsed';
-        // En el riel de iconos el nombre de cada opción sale como tooltip.
-        const links = document.querySelectorAll('.app-sidebar .app-link');
-        links.forEach(function (a) {
-            a.dataset.label = (a.textContent || '').replace(/\s+/g, ' ').trim();
+        const sidebar = document.querySelector('.app-sidebar');
+        const isCollapsed = function () {
+            return shell.classList.contains('sidebar-collapsed') && window.innerWidth >= 992;
+        };
+
+        // Icono por sección: en el riel contraído solo se ven estos iconos y
+        // al pasar el mouse se abre un menú flotante con sus módulos.
+        const SEC_ICONS = {
+            general: 'bi-house-door', sistema: 'bi-gear', admin: 'bi-briefcase',
+            inventario: 'bi-box-seam', ventas: 'bi-cart3', creditos: 'bi-credit-card',
+            taller: 'bi-tools', motos: 'bi-bicycle', alquileres: 'bi-key',
+            fidelizacion: 'bi-gift', compras: 'bi-bag', mercado: 'bi-graph-up-arrow',
+            finanzas: 'bi-cash-coin', reportes: 'bi-bar-chart-line'
+        };
+        let openPair = null, closeTimer = null;
+        function closeFlyout() {
+            clearTimeout(closeTimer);
+            if (!openPair) return;
+            openPair.title.classList.remove('flyout-on');
+            openPair.list.classList.remove('flyout-open');
+            openPair.list.style.top = openPair.list.style.maxHeight = '';
+            openPair = null;
+        }
+        function openFlyout(title, list) {
+            clearTimeout(closeTimer);
+            if (openPair && openPair.list === list) return;
+            closeFlyout();
+            title.classList.add('flyout-on');
+            list.classList.add('flyout-open');
+            const r   = title.getBoundingClientRect();
+            const h   = list.offsetHeight;
+            const top = Math.max(8, Math.min(r.top, window.innerHeight - h - 8));
+            list.style.top = top + 'px';
+            list.style.maxHeight = (window.innerHeight - top - 8) + 'px';
+            openPair = { title: title, list: list };
+        }
+        const laterClose = function () {
+            clearTimeout(closeTimer);
+            closeTimer = setTimeout(closeFlyout, 220);
+        };
+        if (sidebar) {
+            sidebar.querySelectorAll('.sidebar-section-title').forEach(function (title) {
+                const list = title.nextElementSibling;
+                if (!list || list.tagName !== 'UL') return;
+                const label = (title.textContent || '').replace(/\s+/g, ' ').trim();
+                const icon = document.createElement('i');
+                icon.className = 'bi ' + (SEC_ICONS[title.dataset.sec] || 'bi-grid') + ' sec-icon';
+                title.insertBefore(icon, title.firstChild);
+                list.dataset.title = label;
+                title.dataset.label = label;
+
+                title.addEventListener('mouseenter', function () { if (isCollapsed()) openFlyout(title, list); });
+                title.addEventListener('mouseleave', function () { if (isCollapsed()) laterClose(); });
+                list.addEventListener('mouseenter', function () { clearTimeout(closeTimer); });
+                list.addEventListener('mouseleave', function () { if (isCollapsed()) laterClose(); });
+                // Tocar el icono (pantallas táctiles) abre/cierra el menú flotante.
+                title.addEventListener('click', function () {
+                    if (!isCollapsed()) return;
+                    if (openPair && openPair.list === list) closeFlyout(); else openFlyout(title, list);
+                });
+            });
+            sidebar.addEventListener('scroll', closeFlyout);
+        }
+        document.addEventListener('click', function (e) {
+            if (openPair && !e.target.closest('.app-sidebar')) closeFlyout();
         });
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeFlyout(); });
+        window.addEventListener('resize', closeFlyout);
+
         function syncTitles() {
             const collapsed = shell.classList.contains('sidebar-collapsed');
-            links.forEach(function (a) {
-                if (collapsed) a.setAttribute('title', a.dataset.label);
-                else a.removeAttribute('title');
-            });
             toggle.setAttribute('title', collapsed ? 'Expandir menú' : 'Contraer menú');
+            if (sidebar) sidebar.querySelectorAll('.sidebar-section-title').forEach(function (t) {
+                if (collapsed && t.dataset.label) t.setAttribute('aria-label', t.dataset.label);
+                else t.removeAttribute('aria-label');
+            });
         }
         if (localStorage.getItem(KEY) === '1') shell.classList.add('sidebar-collapsed');
         syncTitles();
         toggle.addEventListener('click', function () {
+            closeFlyout();
             shell.classList.toggle('sidebar-collapsed');
             localStorage.setItem(KEY, shell.classList.contains('sidebar-collapsed') ? '1' : '0');
             syncTitles();
