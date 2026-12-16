@@ -30,7 +30,9 @@
 @once
 @push('styles')
 <style>
-    .nb-badge{position:absolute;top:2px;right:2px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#dc3545;color:#fff;font-size:10px;font-weight:700;line-height:17px;text-align:center;border:2px solid #fff;box-sizing:content-box;pointer-events:none}
+    /* Globo chico en la esquina, POR FUERA del botón, para no tapar la campana */
+    #nbBtn > i{font-size:1.1rem}
+    .nb-badge{position:absolute;top:-6px;right:-6px;min-width:10px;height:15px;padding:0 3px;border-radius:8px;background:#dc3545;color:#fff;font-size:9px;font-weight:700;line-height:15px;text-align:center;border:2px solid #fff;box-sizing:content-box;pointer-events:none;letter-spacing:-.02em;box-shadow:0 1px 3px rgba(0,0,0,.18)}
     .nb-panel{width:380px;max-width:calc(100vw - 16px);max-height:70vh;overflow:hidden;border-radius:14px;flex-direction:column}
     .nb-panel.show{display:flex}
     .nb-head{padding:12px 14px 10px;border-bottom:1px solid rgba(0,0,0,.07);flex:0 0 auto}
