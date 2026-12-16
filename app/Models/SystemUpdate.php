@@ -33,6 +33,12 @@ class SystemUpdate extends Model
         return $this->published_at !== null && $this->published_at->lte(now());
     }
 
+    /** Con fecha futura: todavía no se muestra en la campanita. */
+    public function isScheduled(): bool
+    {
+        return $this->published_at !== null && $this->published_at->isFuture();
+    }
+
     public function kindLabel(): string
     {
         return self::KINDS[$this->kind][0] ?? 'Novedad';

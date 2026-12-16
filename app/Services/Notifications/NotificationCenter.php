@@ -68,6 +68,7 @@ class NotificationCenter
         if (! SystemUpdate::ready()) {
             return [];
         }
+        SystemUpdateSync::maybeRun();
         $since = $this->seenSince();
 
         return SystemUpdate::published()->latest('published_at')->limit($limit)->get()
@@ -89,6 +90,8 @@ class NotificationCenter
         if (! SystemUpdate::ready()) {
             return 0;
         }
+
+        SystemUpdateSync::maybeRun();
 
         return SystemUpdate::published()->where('published_at', '>', $this->seenSince())->count();
     }

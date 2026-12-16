@@ -8,12 +8,13 @@
 --  >>> ORDEN DE EJECUCIÓN <<<
 --      No depende de ningún otro script: se puede correr en cualquier
 --      momento, pero ANTES de subir el código nuevo al servidor.
---      Los scripts de la carpeta  novedades/  van DESPUÉS de este.
+--      Las novedades nuevas ya no llevan script: llegan solas desde
+--      database/novedades/ (programadas para el día siguiente 09:00).
 --
 --  QUÉ HACE
 --    · Crea system_updates: las novedades de Rodex que se muestran en la
---      campanita (las publica el super admin en Sistema → Novedades o se
---      cargan con los scripts de database/sql/novedades/).
+--      campanita (las publica el super admin en Sistema → Novedades o
+--      llegan solas con el código desde database/novedades/).
 --    · Agrega users.updates_seen_at: hasta cuándo cada usuario ya vio las
 --      novedades (para el contador de "no leídas").
 --    · Los avisos de la campanita (stock bajo, cuotas vencidas, etc.) NO

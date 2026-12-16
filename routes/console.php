@@ -14,3 +14,11 @@ Schedule::command('loyalty:expire-points')->dailyAt('02:00');
 // Seguridad: borrar intentos de login de más de 90 días y bloqueos vencidos.
 // (Si el servidor no corre el scheduler, SecurityGuard también limpia de vez en cuando.)
 Schedule::call(fn () => \App\Services\Security\SecurityGuard::prune())->dailyAt('03:00')->name('security:prune');
+
+// Novedades automáticas (database/novedades/*.php): crea las que falten,
+// programadas para el día siguiente 09:00. También corre sola al abrir la campanita.
+Artisan::command('novedades:sync', function () {
+    $created = \App\Services\Notifications\SystemUpdateSync::run();
+    \Illuminate\Support\Facades\Cache::forget('sysupd:sync');
+    $this->info($created ? 'Creadas: ' . implode(', ', $created) : 'No hay novedades nuevas.');
+})->purpose('Cargar las novedades de database/novedades/ (programadas para mañana 09:00)');
