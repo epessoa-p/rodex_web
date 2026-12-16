@@ -1436,6 +1436,12 @@
             padding: 14px 8px;
             overflow-x: hidden;
             scrollbar-width: none;
+            /* El sidebar es sticky (crea su propio contexto de apilamiento):
+               el z-index del menú flotante solo vale DENTRO de él. Por eso se
+               eleva el sidebar entero por encima de cabeceras fijas, dropdowns
+               y tarjetas de las vistas (Bootstrap: sticky 1020, fixed 1030),
+               pero por debajo de modales (1055) y toasts (1090). */
+            z-index: 1040;
         }
         .app-shell.sidebar-collapsed .app-sidebar::-webkit-scrollbar { display: none; }
 
