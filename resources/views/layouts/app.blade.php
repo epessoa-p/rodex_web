@@ -673,7 +673,8 @@
             $canPriceIntel = (auth()->user()->is_super_admin || auth()->user()->hasPermissionInCompany('price-intel.view', $currentCompany))
                 && $currentCompany?->planAllows('inventory') && \App\Models\Pricing\Competitor::ready();
             $piTab = request()->routeIs('price-intel.board*') ? 'board'
-                : (request()->routeIs('price-intel.*') ? (request('tab') ?: 'alerts') : null);
+                : (request()->routeIs('price-intel.config*') ? 'config'
+                : (request()->routeIs('price-intel.*') ? (request('tab') ?: 'alerts') : null));
             $piItems = [
                 'alerts'       => ['bi-bell',  'Alertas de precio'],
                 'products'     => ['bi-shop',  'Competencia'],
@@ -685,6 +686,11 @@
             $piItems = collect($piItems)->map(fn ($v, $k) => [...$v, route('price-intel.index', ['tab' => $k])])->all();
             if ($canPriceIntel && \App\Models\Pricing\MarketCell::ready()) {
                 $piItems = ['board' => ['bi-grid-3x3-gap', 'Tablero', route('price-intel.board')]] + $piItems;
+            }
+            // Configuración (margen mínimo y limpieza de precios antiguos): quien puede aplicar precios.
+            if ($canPriceIntel && \App\Services\Pricing\PriceRetention::ready()
+                && (auth()->user()->is_super_admin || auth()->user()->hasPermissionInCompany('price-intel.apply', $currentCompany))) {
+                $piItems['config'] = ['bi-gear', 'Configuración', route('price-intel.config')];
             }
         @endphp
         @if($canPriceIntel)

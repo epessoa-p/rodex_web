@@ -19,6 +19,7 @@ class MarketBoardController extends Controller
     {
         abort_unless(Competitor::ready() && MarketCell::ready(), 503,
             'Falta aplicar el SQL del Tablero de mercado (20261206_market_board.sql).');
+        \App\Services\Pricing\PriceRetention::maybeRun(auth()->user()->getCurrentCompany());   // limpieza diaria
 
         $axes = array_keys(MarketCell::AXES);
         $rowAxis = in_array($request->rows, $axes, true) ? $request->rows : 'product';

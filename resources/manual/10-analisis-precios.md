@@ -44,11 +44,22 @@ La ficha de cada producto también muestra un resumen en **Precios de mercado**.
 
 ## Precio sugerido
 
-El sugerido busca el **promedio de la competencia**, pero **nunca** baja de tu costo más el **margen mínimo** (15 % si no lo cambias; se ajusta arriba a la derecha). Se redondea como en el POS.
+El sugerido busca el **promedio de la competencia**, pero **nunca** baja de tu costo más el **margen mínimo** (15 % si no lo cambias; se ajusta arriba a la derecha o en **Mercado → Configuración**). Se redondea como en el POS.
 
 Presiona **Aplicar**, revisa el margen que te queda y confirma. El cambio queda en el **historial de precios** como «Análisis de precios».
 
 > Si la competencia vende por debajo de tu costo más el margen, bajar el precio no es la salida: el sistema te dice qué costo necesitarías y si algún proveedor te lo ofrece.
+
+## Configuración: limpiar registros antiguos
+
+En **Mercado → Configuración** (lo ven quienes pueden aplicar precios) eliges cuánto tiempo guardar los precios registrados:
+
+- **No borrar nada** (así viene de fábrica).
+- **Más de 3, 4 o 6 meses, 1 año o 2 años:** una vez al día se borran solos los precios de la competencia y las cotizaciones de proveedores con fecha anterior a ese límite, junto con sus fotos.
+
+Al elegir una opción ves cuántos registros se borrarían. Si no quieres esperar a la limpieza del día, usa **Limpiar ahora** (te pide confirmar; no se puede deshacer).
+
+> Los comentarios, tareas y etiquetas del Tablero no se borran, y las tiendas de la competencia tampoco.
 
 ## Preguntas frecuentes
 

@@ -19,6 +19,8 @@ class Company extends Model
         'theme_primary', 'theme_accent', 'tracking_link_days', 'dashboard_order',
         // POS: paso del botón "Redondear" y si la empresa vende a crédito.
         'pos_rounding_step', 'allow_credit_sales',
+        // Mercado: meses que se guardan los precios (NULL = no borrar nada).
+        'price_retention_months',
         // Formas de cobro aceptadas y si lo no-efectivo sirve para pagar gastos.
         'payment_methods', 'expenses_use_other_methods',
         // Forma de pago → cuenta de tesorería ("qr:5,transferencia:7").

@@ -31,6 +31,10 @@ Route::middleware(['auth', 'plan:inventory'])->group(function () {
         Route::get('/',                         [PriceIntelController::class, 'index'])->name('index')->middleware('check-permission:price-intel.view');
         Route::post('/products/{product}/apply', [PriceIntelController::class, 'apply'])->name('apply')->middleware('check-permission:price-intel.apply');
         Route::post('/settings',                 [PriceIntelController::class, 'settings'])->name('settings')->middleware('check-permission:price-intel.apply');
+        // Mercado → Configuración (margen mínimo + limpieza de precios antiguos)
+        Route::get('/config',                    [PriceIntelController::class, 'config'])->name('config')->middleware('check-permission:price-intel.apply');
+        Route::put('/config',                    [PriceIntelController::class, 'configUpdate'])->name('config.update')->middleware('check-permission:price-intel.apply');
+        Route::post('/config/purge',             [PriceIntelController::class, 'purgeNow'])->name('config.purge')->middleware('check-permission:price-intel.apply');
         Route::post('/observations',             [PriceIntelController::class, 'storeObservation'])->name('observations.store')->middleware('check-permission:price-intel.capture');
         Route::delete('/observations/{observation}', [PriceIntelController::class, 'destroyObservation'])->name('observations.destroy')->middleware('check-permission:price-intel.capture');
         Route::post('/competitors',              [PriceIntelController::class, 'storeCompetitor'])->name('competitors.store')->middleware('check-permission:price-intel.capture');

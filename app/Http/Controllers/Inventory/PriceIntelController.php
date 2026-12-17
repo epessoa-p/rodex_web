@@ -8,8 +8,10 @@ use App\Models\Pricing\PriceObservation;
 use App\Models\Product;
 use App\Models\Purchases\Supplier;
 use App\Services\Pricing\PriceIntelService;
+use App\Services\Pricing\PriceRetention;
 use App\Support\PricePermission;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
@@ -23,6 +25,7 @@ class PriceIntelController extends Controller
     public function index(Request $request)
     {
         abort_unless(Competitor::ready(), 503, 'Falta aplicar el SQL de Análisis de precios (20261205_price_intel.sql).');
+        PriceRetention::maybeRun(auth()->user()->getCurrentCompany());   // limpieza diaria de precios antiguos
 
         $tab = in_array($request->tab, ['alerts', 'products', 'suppliers', 'observations', 'competitors'], true) ? $request->tab : 'alerts';
         $q   = trim((string) $request->q);
@@ -150,6 +153,66 @@ class PriceIntelController extends Controller
         auth()->user()->getCurrentCompany()->update(['min_margin_pct' => $data['min_margin_pct']]);
 
         return back()->with('success', 'Margen mínimo actualizado a ' . rtrim(rtrim(number_format($data['min_margin_pct'], 2), '0'), '.') . ' %.');
+    }
+
+    /** Mercado → Configuración: margen mínimo y limpieza de precios antiguos. */
+    public function config()
+    {
+        abort_unless(Competitor::ready(), 503, 'Falta aplicar el SQL de Análisis de precios (20261205_price_intel.sql).');
+        abort_unless($this->canApply(), 403, PricePermission::DENIED);
+        abort_unless(PriceRetention::ready(), 503, 'Falta aplicar el SQL de configuración de Mercado (20261217_price_retention.sql).');
+
+        $co = auth()->user()->getCurrentCompany();
+
+        return view('inventory.price-intel.config', [
+            'minMargin' => $this->intel->minMargin($co),
+            'retention' => PriceRetention::months($co),
+            'options'   => PriceRetention::OPTIONS,
+            'previews'  => PriceRetention::previewAll($co),
+            'current'   => PriceRetention::preview($co),
+            'total'     => \Illuminate\Support\Facades\DB::table('price_observations')->where('company_id', $co->id)->count(),
+            'oldest'    => \Illuminate\Support\Facades\DB::table('price_observations')->where('company_id', $co->id)->min('observed_at'),
+        ]);
+    }
+
+    public function configUpdate(Request $request)
+    {
+        abort_unless($this->canApply() && PriceRetention::ready(), 403, PricePermission::DENIED);
+        $data = $request->validate([
+            'min_margin_pct'         => 'required|numeric|min:0|max:500',
+            'price_retention_months' => ['nullable', Rule::in(array_filter(array_keys(PriceRetention::OPTIONS)))],
+        ], [
+            'price_retention_months.in' => 'Elige una de las opciones de la lista.',
+        ]);
+
+        $co = auth()->user()->getCurrentCompany();
+        $co->update([
+            'min_margin_pct'         => $data['min_margin_pct'],
+            'price_retention_months' => ($data['price_retention_months'] ?? null) ?: null,
+        ]);
+
+        $msg = 'Configuración guardada.';
+        $p = PriceRetention::preview($co);
+        if ($p['total'] > 0) {
+            $msg .= ' Hay ' . number_format($p['total'], 0, ',', '.') . ' registros anteriores al '
+                . Carbon::parse($p['cutoff'])->format('d/m/Y') . ': se borrarán en la limpieza automática de hoy, o puedes usar «Limpiar ahora».';
+        }
+
+        return redirect()->route('price-intel.config')->with('success', $msg);
+    }
+
+    public function purgeNow()
+    {
+        abort_unless($this->canApply() && PriceRetention::ready(), 403, PricePermission::DENIED);
+        $co = auth()->user()->getCurrentCompany();
+        if (! PriceRetention::months($co)) {
+            return back()->with('error', 'Primero elige y guarda cuánto tiempo guardar los registros.');
+        }
+        $n = PriceRetention::purge($co);
+
+        return redirect()->route('price-intel.config')->with('success', $n > 0
+            ? 'Se borraron ' . number_format($n, 0, ',', '.') . ' registros antiguos.'
+            : 'No había registros antiguos para borrar.');
     }
 
     private function validateObservation(Request $request): array

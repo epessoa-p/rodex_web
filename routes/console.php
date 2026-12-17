@@ -22,3 +22,7 @@ Artisan::command('novedades:sync', function () {
     \Illuminate\Support\Facades\Cache::forget('sysupd:sync');
     $this->info($created ? 'Creadas: ' . implode(', ', $created) : 'No hay novedades nuevas.');
 })->purpose('Cargar las novedades de database/novedades/ (programadas para mañana 09:00)');
+
+// Mercado: borrar precios de competencia/cotizaciones más antiguos que lo elegido
+// en Mercado → Configuración. (Sin scheduler, corre igual al abrir Mercado.)
+Schedule::call(fn () => \App\Services\Pricing\PriceRetention::purgeAll())->dailyAt('03:30')->name('price-intel:retention');
