@@ -780,12 +780,7 @@ class WorkOrderController extends Controller
 
     private function nextCode(int $companyId, ?int $branchId = null): string
     {
-        // Correlativo independiente por sucursal
-        $count = WorkOrder::withTrashed()
-            ->where('company_id', $companyId)
-            ->where('branch_id', $branchId)
-            ->count() + 1;
-        return 'OT-' . str_pad((string) $count, 5, '0', STR_PAD_LEFT);
+        return \App\Support\DocumentCode::next(WorkOrder::class, 'OT', $companyId, $branchId, byBranch: true);
     }
 
     /**

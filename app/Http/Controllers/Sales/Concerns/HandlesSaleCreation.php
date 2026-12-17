@@ -418,11 +418,7 @@ trait HandlesSaleCreation
     protected function nextSaleCode(int $companyId, ?int $branchId = null): string
     {
         // Correlativo independiente por sucursal
-        $count = Sale::withTrashed()
-            ->where('company_id', $companyId)
-            ->where('branch_id', $branchId)
-            ->count() + 1;
-        return 'VEN-' . str_pad((string) $count, 5, '0', STR_PAD_LEFT);
+        return \App\Support\DocumentCode::next(Sale::class, 'VEN', $companyId, $branchId, byBranch: true);
     }
 }
 

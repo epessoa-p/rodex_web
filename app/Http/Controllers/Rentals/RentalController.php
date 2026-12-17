@@ -654,8 +654,7 @@ class RentalController extends Controller
 
     private function createMaintenanceOrder(RentalContract $rental, ?string $notes, ?int $mileage): WorkOrder
     {
-        $count = WorkOrder::withTrashed()->where('company_id', $rental->company_id)->count() + 1;
-        $code  = 'OT-' . str_pad((string) $count, 5, '0', STR_PAD_LEFT);
+        $code  = \App\Support\DocumentCode::next(WorkOrder::class, 'OT', (int) $rental->company_id);
 
         return WorkOrder::create([
             'company_id'     => $rental->company_id,

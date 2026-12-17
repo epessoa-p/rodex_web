@@ -222,11 +222,6 @@ class QuickServiceService
     /** Correlativo por empresa/sucursal (misma serie OT-#####). */
     private function nextQuickCode(int $companyId, ?int $branchId): string
     {
-        $count = WorkOrder::withTrashed()
-            ->where('company_id', $companyId)
-            ->where('branch_id', $branchId)
-            ->count() + 1;
-
-        return 'OT-' . str_pad((string) $count, 5, '0', STR_PAD_LEFT);
+        return \App\Support\DocumentCode::next(WorkOrder::class, 'OT', $companyId, $branchId, byBranch: true);
     }
 }

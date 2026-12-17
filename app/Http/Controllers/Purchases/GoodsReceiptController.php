@@ -231,8 +231,7 @@ class GoodsReceiptController extends Controller
 
     private function nextPurchaseCode(int $companyId): string
     {
-        $count = Purchase::withTrashed()->where('company_id', $companyId)->count() + 1;
-        return 'COM-' . str_pad((string) $count, 5, '0', STR_PAD_LEFT);
+        return \App\Support\DocumentCode::next(Purchase::class, 'COM', $companyId);
     }
 
     private function authorizeOrder(PurchaseOrder $order): void

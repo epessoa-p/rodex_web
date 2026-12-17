@@ -94,7 +94,7 @@ class PurchaseOrderController extends Controller
                 $purchase = Purchase::create([
                     'company_id'     => $cid,
                     'supplier_id'    => $data['supplier_id'],
-                    'code'           => 'COM-' . str_pad((string) (Purchase::withTrashed()->where('company_id', $cid)->count() + 1), 5, '0', STR_PAD_LEFT),
+                    'code'           => \App\Support\DocumentCode::next(Purchase::class, 'COM', $cid),
                     'invoice_number' => $data['invoice_number'] ?? null,
                     'purchase_date'  => now()->toDateString(),
                     'subtotal'       => $subtotal,
@@ -660,7 +660,7 @@ class PurchaseOrderController extends Controller
                         'company_id'        => $companyId,
                         'supplier_id'       => $purchaseOrder->supplier_id,
                         'purchase_order_id' => $purchaseOrder->id,
-                        'code'              => 'COM-' . str_pad((string) (Purchase::withTrashed()->where('company_id', $companyId)->count() + 1), 5, '0', STR_PAD_LEFT),
+                        'code'              => \App\Support\DocumentCode::next(Purchase::class, 'COM', $companyId),
                         'invoice_number'    => $validated['invoice_number'] ?? null,
                         'purchase_date'     => now()->toDateString(),
                         'subtotal'          => $subtotal,
