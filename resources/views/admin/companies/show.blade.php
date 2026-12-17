@@ -276,7 +276,11 @@ Contraseña: {{ $ob['password'] }}</pre>
                     <p class="text-muted small mb-3">Carga tiendas de la competencia, precios, cotizaciones y un tablero de ejemplo usando los productos de esta empresa. No cambia precios ni stock. Todo queda marcado como [DEMO] y se puede borrar.</p>
 
                     @if($demo['competitors'] > 0)
-                        <div class="text-muted small mb-3">{{ $demo['competitors'] }} tiendas · {{ $demo['prices'] }} precios · {{ $demo['quotes'] }} cotizaciones · {{ $demo['cells'] }} celdas del tablero</div>
+                        @if(!empty($demo['from']) && !empty($demo['to']))
+                            <div class="small mb-1"><i class="bi bi-calendar-range me-1"></i>Período: del {{ \Carbon\Carbon::parse($demo['from'])->format('d/m/Y') }} al {{ \Carbon\Carbon::parse($demo['to'])->format('d/m/Y') }}</div>
+                        @endif
+                        <div class="text-muted small mb-2">{{ $demo['competitors'] }} tiendas · {{ $demo['prices'] }} precios · {{ $demo['quotes'] }} cotizaciones · {{ $demo['cells'] }} celdas del tablero</div>
+                        <div class="text-muted small mb-3">Para cargar otro período, borra primero los datos de prueba.</div>
                         <form action="{{ route('companies.demo.market.clear', $company) }}" method="POST"
                               onsubmit="return confirm(@js('¿Borrar los datos de prueba de Mercado de esta empresa? Lo registrado a mano no se toca.'))">
                             @csrf
@@ -285,8 +289,50 @@ Contraseña: {{ $ob['password'] }}</pre>
                         </form>
                     @else
                         <form action="{{ route('companies.demo.market.load', $company) }}" method="POST"
-                              onsubmit="var b=this.querySelector('button[type=submit]'); if(b.disabled){return false;} b.disabled=true; b.innerHTML='<span class=&quot;spinner-border spinner-border-sm me-1&quot; role=&quot;status&quot; aria-hidden=&quot;true&quot;></span>Cargando…'; return true;">
+                              onsubmit="var b=this.querySelector('button[type=submit]'); if(b.disabled){return false;} b.disabled=true; b.innerHTML='<span class=&quot;spinner-border spinner-border-sm me-1&quot; role=&quot;status&quot; aria-hidden=&quot;true&quot;></span>Cargando… (puede tardar unos segundos)'; return true;">
                             @csrf
+                            @php
+                                $maxProducts = max(1, min(\App\Services\Pricing\MarketDemoData::MAX_PRODUCTS, (int) $demo['products']));
+                                $todayStr = today()->format('Y-m-d');
+                            @endphp
+                            <div class="row g-2 mb-2">
+                                <div class="col-6 col-md-3">
+                                    <label class="form-label small mb-1" for="demoFrom">Desde</label>
+                                    <input type="date" id="demoFrom" name="from" class="form-control form-control-sm @error('from') is-invalid @enderror" value="{{ old('from', today()->subDays(90)->format('Y-m-d')) }}" max="{{ $todayStr }}" required>
+                                    @error('from')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                </div>
+                                <div class="col-6 col-md-3">
+                                    <label class="form-label small mb-1" for="demoTo">Hasta</label>
+                                    <input type="date" id="demoTo" name="to" class="form-control form-control-sm @error('to') is-invalid @enderror" value="{{ old('to', $todayStr) }}" max="{{ $todayStr }}" required>
+                                    @error('to')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                </div>
+                                <div class="col-6 col-md-3">
+                                    <label class="form-label small mb-1" for="demoFreq">Frecuencia</label>
+                                    <select id="demoFreq" name="frequency" data-no-search class="form-select form-select-sm @error('frequency') is-invalid @enderror">
+                                        @foreach(\App\Services\Pricing\MarketDemoData::FREQUENCIES as $key => $freq)
+                                            <option value="{{ $key }}" @selected(old('frequency', 'twice_week') === $key)>{{ $freq[0] }}</option>
+                                        @endforeach
+                                    </select>
+                                    @error('frequency')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                </div>
+                                <div class="col-6 col-md-3">
+                                    <label class="form-label small mb-1" for="demoProducts">Productos</label>
+                                    <input type="number" id="demoProducts" name="products" min="1" max="{{ $maxProducts }}" class="form-control form-control-sm @error('products') is-invalid @enderror" value="{{ old('products', \App\Services\Pricing\MarketDemoData::DEFAULT_PRODUCTS) }}" required>
+                                    @error('products')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                </div>
+                            </div>
+                            <div class="d-flex flex-wrap align-items-center gap-1 mb-2">
+                                <span class="text-muted small me-1">Atajos:</span>
+                                <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" data-demo-months="1">1 mes</button>
+                                <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" data-demo-months="3">3 meses</button>
+                                <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" data-demo-months="6">6 meses</button>
+                                <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" data-demo-months="12">1 año</button>
+                            </div>
+                            <div class="text-muted small mb-3">
+                                Esta empresa tiene {{ $demo['products'] }} productos activos con precio.
+                                Se registran precios como si alguien hubiera visitado las tiendas en cada fecha (con su día y hora).
+                                Para que aparezcan alertas, "Hasta" debe estar dentro de los últimos 90 días.
+                            </div>
                             <button type="submit" class="btn btn-primary btn-sm" @disabled($demo['products'] === 0)><i class="bi bi-magic"></i> Cargar datos de prueba</button>
                             @if($demo['products'] === 0)
                                 <div class="text-muted small mt-2">Esta empresa no tiene productos activos con precio.</div>
@@ -319,4 +365,24 @@ Contraseña: {{ $ob['password'] }}</pre>
         <button type="submit" class="btn btn-outline-danger btn-sm"><i class="bi bi-trash"></i> Eliminar empresa</button>
     </form>
 </div>
+
+@push('scripts')
+<script>
+(function () {
+    var from = document.getElementById('demoFrom');
+    var to = document.getElementById('demoTo');
+    if (!from || !to) { return; }
+    function fmt(d) {
+        return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
+    document.querySelectorAll('[data-demo-months]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            var end = to.value ? new Date(to.value + 'T00:00:00') : new Date();
+            end.setMonth(end.getMonth() - parseInt(btn.getAttribute('data-demo-months'), 10));
+            from.value = fmt(end);
+        });
+    });
+})();
+</script>
+@endpush
 @endsection
