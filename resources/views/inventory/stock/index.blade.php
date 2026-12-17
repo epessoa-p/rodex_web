@@ -45,8 +45,8 @@
             @if($canEditPrices)
             {{-- Ámbar: acción masiva sobre precios, que se distinga de los demás botones. --}}
             <button type="button" class="btn btn-sm btn-bulk-price" data-bs-toggle="modal" data-bs-target="#bulkPriceModal"
-                    title="Subir o bajar un % a los precios que estás viendo">
-                <i class="bi bi-percent me-1"></i>Ajustar precios
+                    title="Subir o bajar un % o un monto a los precios que estás viendo">
+                <i class="bi bi-tags me-1"></i>Ajustar precios
             </button>
             @endif
             <a href="{{ route('inventory.stock.import.table') }}"
@@ -939,6 +939,8 @@
         const money = n => SYMBOL + ' ' + (Number(n) || 0).toFixed(2);
         /// Última vista previa: de ahí sale el ejemplo de la confirmación.
         let lastRows = [];
+        let lastCount = 0;
+        let lastSkipped = 0;
 
         /// Mismo toast verde que usa el layout para los mensajes flash.
         function bpToast(text) {
@@ -968,10 +970,27 @@
                 .filter(Boolean);
         }
 
+        const type = () => document.querySelector('input[name="bpType"]:checked').value;
+        /// 3 -> "3,00" (coma decimal).
+        const fmtAmount = n => (Number(n) || 0).toFixed(2).replace('.', ',');
+
+        /// Cambia etiqueta, sufijo/prefijo, máximo y atajos según porcentaje o monto.
+        function applyType(resetValue) {
+            const isPct = type() === 'percent';
+            document.getElementById('bpValueLabel').textContent = isPct ? 'Porcentaje' : 'Monto';
+            document.getElementById('bpSuffix').classList.toggle('d-none', !isPct);
+            document.getElementById('bpPrefix').classList.toggle('d-none', isPct);
+            document.getElementById('bpQuickPercent').classList.toggle('d-none', !isPct);
+            document.getElementById('bpQuickAmount').classList.toggle('d-none', isPct);
+            percent.max = isPct ? '100' : '1000000';
+            if (resetValue) percent.value = isPct ? '5' : '1';
+        }
+
         function payload() {
             return {
                 ids: visibleIds(),
-                percent: parseFloat(percent.value) || 0,
+                type: type(),
+                value: parseFloat(percent.value) || 0,
                 mode: mode(),
                 with_cost: withCost.checked,
                 rounding: rounding.value,
@@ -998,9 +1017,13 @@
 
         function preview() {
             const data = payload();
-            if (!data.ids.length || !(data.percent > 0)) {
+            const skipNote = document.getElementById('bpSkipNote');
+            skipNote.classList.add('d-none');
+            if (!data.ids.length || !(data.value > 0)) {
                 lastRows = [];
-                body.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-3">Elige un porcentaje para ver el resultado.</td></tr>';
+                lastCount = 0;
+                lastSkipped = 0;
+                body.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-3">Elige un porcentaje o un monto para ver el resultado.</td></tr>';
                 document.getElementById('bpMore').textContent = '';
                 return;
             }
@@ -1014,16 +1037,34 @@
                     }
                     const up = mode() === 'increase';
                     lastRows = d.rows || [];
+                    lastCount = d.count || 0;
+                    lastSkipped = d.skipped || 0;
                     body.innerHTML = d.rows.map(function (r) {
+                        const cls = up ? 'bp-diff-up' : 'bp-diff-down';
+                        if (r.skipped) {
+                            return '<tr class="text-muted">'
+                                + '<td class="ps-3">' + r.name + (r.sku ? ' <span>· ' + r.sku + '</span>' : '') + '</td>'
+                                + '<td class="text-end">' + money(r.price) + '</td>'
+                                + '<td></td>'
+                                + '<td class="text-end pe-3"><span class="badge text-bg-secondary" title="Quedaría en 0 o menos">Sin cambio</span></td>'
+                                + '</tr>';
+                        }
                         return '<tr>'
                             + '<td class="ps-3">' + r.name + (r.sku ? ' <span class="text-muted">· ' + r.sku + '</span>' : '') + '</td>'
                             + '<td class="text-end text-muted">' + money(r.price) + '</td>'
-                            + '<td class="text-center ' + (up ? 'bp-diff-up' : 'bp-diff-down') + '"><i class="bi bi-arrow-' + (up ? 'up' : 'down') + '"></i></td>'
-                            + '<td class="text-end pe-3 fw-bold ' + (up ? 'bp-diff-up' : 'bp-diff-down') + '">' + money(r.new_price) + '</td>'
+                            + '<td class="text-center ' + cls + '"><i class="bi bi-arrow-' + (up ? 'up' : 'down') + '"></i></td>'
+                            + '<td class="text-end pe-3 fw-bold ' + cls + '">' + money(r.new_price) + '</td>'
                             + '</tr>';
                     }).join('');
-                    const rest = d.count - d.rows.length;
+                    const shown = d.rows.filter(r => !r.skipped).length;
+                    const rest = d.count - shown;
                     document.getElementById('bpMore').textContent = rest > 0 ? ('y ' + rest + ' producto' + (rest === 1 ? '' : 's') + ' más') : '';
+                    if (d.skipped > 0) {
+                        skipNote.textContent = d.skipped + ' ' + (d.skipped === 1 ? 'producto no cambiará' : 'productos no cambiarán')
+                            + ': su precio quedaría en 0 o menos.';
+                        skipNote.classList.remove('d-none');
+                    }
+                    applyBtn.disabled = d.count === 0 || visibleIds().length === 0;
                 })
                 .catch(function () {
                     body.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-3">'
@@ -1044,6 +1085,10 @@
         rounding.addEventListener('change', refreshRoundingHint);
         [percent, rounding, withCost].forEach(el => el.addEventListener('input', schedulePreview));
         document.querySelectorAll('input[name="bpMode"]').forEach(el => el.addEventListener('change', preview));
+        document.querySelectorAll('input[name="bpType"]').forEach(el => el.addEventListener('change', function () {
+            applyType(true);
+            preview();
+        }));
         document.querySelectorAll('.bp-quick').forEach(function (b) {
             b.addEventListener('click', function () { percent.value = b.dataset.p; preview(); });
         });
@@ -1057,22 +1102,25 @@
 
             const up   = data.mode === 'increase';
             const verb = up ? 'aumentar' : 'disminuir';
-            const n    = data.ids.length;
-            const pct  = String(data.percent).replace('.', ',');
+            const n    = lastCount > 0 ? lastCount : data.ids.length;
+            const amt  = data.type === 'amount'
+                ? SYMBOL + ' ' + fmtAmount(data.value)
+                : String(data.value).replace('.', ',') + '%';
 
             const icon = document.getElementById('bpConfirmIcon');
             icon.className   = 'bp-confirm-icon ' + (up ? 'up' : 'down');
             icon.innerHTML   = '<i class="bi bi-arrow-' + (up ? 'up' : 'down') + '-right"></i>';
 
             document.getElementById('bpConfirmTitle').textContent =
-                '¿' + verb.charAt(0).toUpperCase() + verb.slice(1) + ' ' + pct + '% a ' + n + ' ' + word(n) + '?';
-            document.getElementById('bpConfirmText').textContent = data.with_cost
+                '¿' + verb.charAt(0).toUpperCase() + verb.slice(1) + ' ' + amt + ' a ' + n + ' ' + word(n) + '?';
+            document.getElementById('bpConfirmText').textContent = (data.with_cost
                 ? 'Se actualizarán el precio de venta y el costo.'
-                : 'Se actualizará solo el precio de venta.';
+                : 'Se actualizará solo el precio de venta.')
+                + (lastSkipped > 0 ? ' (' + lastSkipped + ' no cambian)' : '');
 
             // Ejemplo con un producto real de la vista previa.
             const ex  = document.getElementById('bpConfirmExample');
-            const row = lastRows[0];
+            const row = lastRows.find(r => !r.skipped);
             if (row) {
                 ex.innerHTML = '<span class="text-muted">' + row.name + '</span><br>'
                     + money(row.price) + ' <i class="bi bi-arrow-right mx-1"></i>'
@@ -1117,7 +1165,7 @@
         }
         applyBtn.addEventListener('click', function () {
             const data = payload();
-            if (!data.ids.length || !(data.percent > 0)) return;
+            if (!data.ids.length || !(data.value > 0)) return;
             askConfirm(data).then(function (ok) { if (ok) runApply(data); });
         });
 
@@ -1145,7 +1193,8 @@
                     });
                     recalcStockKpis();
                     bootstrap.Modal.getInstance(modalEl)?.hide();
-                    bpToast('Precios actualizados en ' + res.d.updated + ' producto' + (res.d.updated === 1 ? '' : 's') + '.');
+                    bpToast('Precios actualizados en ' + res.d.updated + ' producto' + (res.d.updated === 1 ? '' : 's') + '.'
+                        + (res.d.skipped > 0 ? ' ' + res.d.skipped + ' no cambiaron (quedarían en 0 o menos).' : ''));
                 })
                 .catch(function () {
                     alertBox.textContent = 'Error de conexión.';
@@ -1172,7 +1221,7 @@
   <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
     <div class="modal-content border-0 shadow">
       <div class="modal-header border-bottom">
-        <h5 class="modal-title fw-semibold"><i class="bi bi-percent me-2 text-primary"></i>Ajustar precios</h5>
+        <h5 class="modal-title fw-semibold"><i class="bi bi-tags me-2 text-primary"></i>Ajustar precios</h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
       </div>
       <div class="modal-body p-4">
@@ -1199,16 +1248,33 @@
             </div>
           </div>
 
-          {{-- Porcentaje + atajos --}}
-          <div class="col-md-5">
-            <label class="form-label fw-semibold small" for="bpPercent">Porcentaje</label>
-            <div class="input-group">
-              <input type="number" id="bpPercent" class="form-control" min="0.01" max="100" step="0.01" value="5">
-              <span class="input-group-text bg-light">%</span>
+          {{-- Porcentaje o monto fijo --}}
+          <div class="col-12">
+            <label class="form-label fw-semibold small">¿Cómo?</label>
+            <div class="btn-group w-100" role="group">
+              <input type="radio" class="btn-check" name="bpType" id="bpTypePercent" value="percent" checked>
+              <label class="btn btn-outline-primary" for="bpTypePercent"><i class="bi bi-percent me-1"></i>Porcentaje (%)</label>
+              <input type="radio" class="btn-check" name="bpType" id="bpTypeAmount" value="amount">
+              <label class="btn btn-outline-primary" for="bpTypeAmount"><i class="bi bi-cash-coin me-1"></i>Monto fijo ({{ currency_symbol() }})</label>
             </div>
-            <div class="d-flex gap-1 mt-2 flex-wrap">
+          </div>
+
+          {{-- Valor + atajos --}}
+          <div class="col-md-5">
+            <label class="form-label fw-semibold small" for="bpPercent" id="bpValueLabel">Porcentaje</label>
+            <div class="input-group">
+              <span class="input-group-text bg-light d-none" id="bpPrefix">{{ currency_symbol() }}</span>
+              <input type="number" id="bpPercent" class="form-control" min="0.01" max="100" step="0.01" value="5">
+              <span class="input-group-text bg-light" id="bpSuffix">%</span>
+            </div>
+            <div class="d-flex gap-1 mt-2 flex-wrap" id="bpQuickPercent">
               @foreach([3, 5, 10, 15, 20] as $q)
               <button type="button" class="btn btn-sm btn-light border bp-quick" data-p="{{ $q }}">{{ $q }}%</button>
+              @endforeach
+            </div>
+            <div class="d-flex gap-1 mt-2 flex-wrap d-none" id="bpQuickAmount">
+              @foreach([1, 2, 3, 5, 10] as $q)
+              <button type="button" class="btn btn-sm btn-light border bp-quick" data-p="{{ $q }}">{{ currency_symbol() }} {{ $q }}</button>
               @endforeach
             </div>
           </div>
@@ -1218,7 +1284,7 @@
             <label class="form-label fw-semibold small" for="bpRounding">
               Redondear a
               <i class="bi bi-question-circle text-muted"
-                 title="Después de subir o bajar el porcentaje, el precio queda con centavos raros (ej. {{ currency_symbol() }} 52,47). El redondeo lo acomoda al valor cerrado más cercano para cobrar sin buscar cambio."></i>
+                 title="Después de subir o bajar el precio, queda con centavos raros (ej. {{ currency_symbol() }} 52,47). El redondeo lo acomoda al valor cerrado más cercano para cobrar sin buscar cambio."></i>
             </label>
             <select id="bpRounding" class="form-select" data-no-search
                     data-hint-none="Los precios quedan tal cual salen del cálculo, con centavos (ej. {{ currency_symbol() }} 52,47)."
@@ -1262,10 +1328,11 @@
               </tr>
             </thead>
             <tbody id="bpPreviewBody">
-              <tr><td colspan="4" class="text-center text-muted py-3">Elige un porcentaje para ver el resultado.</td></tr>
+              <tr><td colspan="4" class="text-center text-muted py-3">Elige un porcentaje o un monto para ver el resultado.</td></tr>
             </tbody>
           </table>
         </div>
+        <div id="bpSkipNote" class="alert alert-warning py-1 small mt-2 mb-0 d-none"></div>
       </div>
       {{-- Confirmación: tarjeta sobre el propio modal, sin apilar diálogos --}}
       <div class="bp-confirm d-none" id="bpConfirm">

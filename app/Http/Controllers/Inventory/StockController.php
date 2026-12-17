@@ -80,11 +80,12 @@ class StockController extends Controller
     {
         [$cid, $ids, $data] = $this->bulkPriceInput($request);
 
-        $preview = $service->preview($cid, $ids, (float) $data['percent'], $data['mode'], (bool) ($data['with_cost'] ?? false), $data['rounding'] ?? 'none');
+        $preview = $service->preview($cid, $ids, (float) $data['value'], $data['mode'], (bool) ($data['with_cost'] ?? false), $data['rounding'] ?? 'none', $data['type']);
 
         return response()->json([
             'ok'    => true,
-            'count' => $preview['count'],
+            'count'   => $preview['count'],
+            'skipped' => $preview['skipped'],   // al bajar un monto: precios que quedarían en 0 o menos
             // Solo una muestra: la tabla del modal enseña las primeras filas.
             'rows'  => array_slice($preview['rows'], 0, 8),
         ]);
@@ -94,13 +95,14 @@ class StockController extends Controller
     {
         [$cid, $ids, $data] = $this->bulkPriceInput($request);
 
-        $result = $service->apply($cid, $ids, (float) $data['percent'], $data['mode'], (bool) ($data['with_cost'] ?? false), $data['rounding'] ?? 'none');
+        $result = $service->apply($cid, $ids, (float) $data['value'], $data['mode'], (bool) ($data['with_cost'] ?? false), $data['rounding'] ?? 'none', $data['type']);
 
         Log::info('Ajuste masivo de precios', [
             'company' => $cid,
             'user'    => auth()->id(),
             'mode'    => $data['mode'],
-            'percent' => $data['percent'],
+            'type'    => $data['type'],
+            'value'   => $data['value'],
             'updated' => $result['updated'],
         ]);
 
@@ -117,11 +119,18 @@ class StockController extends Controller
         $data = $request->validate([
             'ids'       => ['required', 'array', 'min:1'],
             'ids.*'     => ['integer'],
-            'percent'   => ['required', 'numeric', 'min:0.01', 'max:100'],
+            // type: percent (value = %) | amount (value = monto fijo en la moneda de la empresa).
+            // 'percent' sigue aceptándose solo (clientes viejos = porcentaje).
+            'type'      => ['nullable', 'in:percent,amount'],
+            'value'     => ['required_without:percent', 'nullable', 'numeric', 'min:0.01', $request->input('type') === 'amount' ? 'max:1000000' : 'max:100'],
+            'percent'   => ['required_without:value', 'nullable', 'numeric', 'min:0.01', 'max:100'],
             'mode'      => ['required', 'in:increase,decrease'],
             'with_cost' => ['nullable', 'boolean'],
             'rounding'  => ['nullable', 'in:none,0.50,1,5'],
         ]);
+
+        $data['type']  = $data['type'] ?? 'percent';
+        $data['value'] = $data['value'] ?? $data['percent'];
 
         return [(int) $cid, $data['ids'], $data];
     }

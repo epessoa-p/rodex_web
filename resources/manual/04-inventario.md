@@ -70,7 +70,7 @@ En **Inventario → Almacenes** abre un almacén y usa **Nuevo movimiento**:
 En **Inventario → Inventario** usa **Ajustar precios**:
 
 1. Filtra primero por categoría, marca o búsqueda. El ajuste solo afecta a los productos que estás viendo.
-2. Elige **Aumentar** o **Disminuir** y el **Porcentaje**.
+2. Elige **Aumentar** o **Disminuir** y **cómo**: un **Porcentaje** (ej. 5 %) o un **Monto fijo** en tu moneda (ej. 3), que se suma o se resta igual a cada producto. Al disminuir un monto, si algún precio quedaría en 0 o menos, ese producto no se toca.
 3. Elige el redondeo, para no dejar centavos raros.
 4. Indica si se aplica al **Precio de venta** y también al costo.
 5. Revisa la **Vista previa** (precio actual y precio nuevo) y presiona **Sí, aplicar**.

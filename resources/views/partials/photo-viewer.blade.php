@@ -8,7 +8,7 @@
 --}}
 @once
 <div class="modal fade" id="photoViewer" tabindex="-1" aria-hidden="true" aria-labelledby="photoViewerTitle">
-    <div class="modal-dialog modal-dialog-centered modal-xl">
+    <div class="modal-dialog modal-dialog-centered pv-dialog">
         <div class="modal-content border-0 bg-dark text-white">
             <div class="modal-header border-0 py-2">
                 <h6 class="modal-title text-truncate" id="photoViewerTitle"></h6>
@@ -30,8 +30,13 @@
 
 @push('styles')
 <style>
-    .pv-stage { min-height: 50vh; display: flex; align-items: center; justify-content: center; background: #111; }
-    .pv-img { max-width: 100%; max-height: 75vh; object-fit: contain; user-select: none; }
+    /* Tamaño FIJO (~60 % de la pantalla), igual para todas las fotos: las chicas se
+       agrandan y las grandes se achican, siempre sin deformarse (object-fit: contain). */
+    .pv-dialog { --bs-modal-width: 60vw; width: 60vw; max-width: 60vw; }
+    .pv-stage { height: 60vh; display: flex; align-items: center; justify-content: center; background: #111; }
+    .pv-img { width: 100%; height: 100%; object-fit: contain; user-select: none; }
+    @media (max-width: 991.98px) { .pv-dialog { --bs-modal-width: 90vw; width: 90vw; max-width: 90vw; } }
+    @media (max-width: 575.98px) { .pv-dialog { width: auto; max-width: none; margin: .5rem; } .pv-stage { height: 55vh; } }
     .pv-nav { position: absolute; top: 50%; transform: translateY(-50%); border: 0; width: 44px; height: 44px; border-radius: 50%;
               background: rgba(255,255,255,.15); color: #fff; font-size: 1.4rem; display: flex; align-items: center; justify-content: center; }
     .pv-nav:hover { background: rgba(255,255,255,.3); }
