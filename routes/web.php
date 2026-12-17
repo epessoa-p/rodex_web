@@ -63,6 +63,9 @@ Route::middleware('auth')->group(function () {
         Route::put('/{company}',      [CompanyController::class, 'update'])->name('update');
         Route::patch('/{company}/toggle-active', [CompanyController::class, 'toggleActive'])->name('toggle-active');
         Route::delete('/{company}',   [CompanyController::class, 'destroy'])->name('destroy');
+        // Datos de prueba de Mercado (ficha de la empresa)
+        Route::post('/{company}/demo/market',   [\App\Http\Controllers\Admin\CompanyDemoController::class, 'loadMarket'])->name('demo.market.load');
+        Route::delete('/{company}/demo/market', [\App\Http\Controllers\Admin\CompanyDemoController::class, 'clearMarket'])->name('demo.market.clear');
     });
 
     // ── Suscripciones SaaS: panel del operador (solo super_admin) ──

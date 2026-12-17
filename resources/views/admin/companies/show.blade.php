@@ -259,6 +259,43 @@ Contraseña: {{ $ob['password'] }}</pre>
                 <div class="card-footer bg-white border-0 d-flex justify-content-center">{{ $users->links() }}</div>
             @endif
         </div>
+
+        @if(\App\Services\Pricing\MarketDemoData::ready())
+            @php $demo = \App\Services\Pricing\MarketDemoData::status($company); @endphp
+            <div class="card border-0 shadow-sm mt-3">
+                <div class="card-header bg-white border-bottom py-3 px-4">
+                    <h6 class="mb-0 fw-semibold"><i class="bi bi-flask me-2"></i>Datos de prueba</h6>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
+                        <span class="fw-semibold small">Sección Mercado</span>
+                        @if($demo['competitors'] > 0)
+                            <span class="badge bg-success">Cargados</span>
+                        @endif
+                    </div>
+                    <p class="text-muted small mb-3">Carga tiendas de la competencia, precios, cotizaciones y un tablero de ejemplo usando los productos de esta empresa. No cambia precios ni stock. Todo queda marcado como [DEMO] y se puede borrar.</p>
+
+                    @if($demo['competitors'] > 0)
+                        <div class="text-muted small mb-3">{{ $demo['competitors'] }} tiendas · {{ $demo['prices'] }} precios · {{ $demo['quotes'] }} cotizaciones · {{ $demo['cells'] }} celdas del tablero</div>
+                        <form action="{{ route('companies.demo.market.clear', $company) }}" method="POST"
+                              onsubmit="return confirm(@js('¿Borrar los datos de prueba de Mercado de esta empresa? Lo registrado a mano no se toca.'))">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="btn btn-outline-danger btn-sm"><i class="bi bi-trash"></i> Borrar datos de prueba</button>
+                        </form>
+                    @else
+                        <form action="{{ route('companies.demo.market.load', $company) }}" method="POST"
+                              onsubmit="var b=this.querySelector('button[type=submit]'); if(b.disabled){return false;} b.disabled=true; b.innerHTML='<span class=&quot;spinner-border spinner-border-sm me-1&quot; role=&quot;status&quot; aria-hidden=&quot;true&quot;></span>Cargando…'; return true;">
+                            @csrf
+                            <button type="submit" class="btn btn-primary btn-sm" @disabled($demo['products'] === 0)><i class="bi bi-magic"></i> Cargar datos de prueba</button>
+                            @if($demo['products'] === 0)
+                                <div class="text-muted small mt-2">Esta empresa no tiene productos activos con precio.</div>
+                            @endif
+                        </form>
+                    @endif
+                </div>
+            </div>
+        @endif
     </div>
 </div>
 
