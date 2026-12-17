@@ -1344,7 +1344,7 @@
 
     /* Cuerpo del recuadro: la lista de items. */
     .app-sidebar .nav.flex-column,
-    .offcanvas .nav.flex-column {
+    #appSidebarMobile .nav.flex-column {
         margin: 0 2px 2px;
         padding: 6px;
         background: rgba(255,255,255,0.015);
@@ -1366,7 +1366,7 @@
         border-color: rgba(230,57,70,0.35);
     }
     .app-sidebar .nav.flex-column:has(.app-link.active),
-    .offcanvas .nav.flex-column:has(.app-link.active) {
+    #appSidebarMobile .nav.flex-column:has(.app-link.active) {
         border-color: rgba(230,57,70,0.35);
     }
 
@@ -1675,17 +1675,17 @@
     }
 
     /* ── Offcanvas mobile sidebar ───────────────────────────────── */
-    .offcanvas {
+    #appSidebarMobile {
         background: var(--brand-black);
         color: #d8d8da;
         max-width: 280px;
     }
-    .offcanvas .offcanvas-header {
+    #appSidebarMobile .offcanvas-header {
         border-bottom: 1px solid rgba(255,255,255,0.06);
     }
-    .offcanvas .offcanvas-title { color: #fff; }
-    .offcanvas .btn-close { filter: invert(1); opacity: 0.7; }
-    .offcanvas .brand-icon { width: 38px; height: 38px; border-radius: 9px; }
+    #appSidebarMobile .offcanvas-title { color: #fff; }
+    #appSidebarMobile .btn-close { filter: invert(1); opacity: 0.7; }
+    #appSidebarMobile .brand-icon { width: 38px; height: 38px; border-radius: 9px; }
 
     /* ── Secciones colapsables del menú ─────────────────────────── */
     .sidebar-section-title {
