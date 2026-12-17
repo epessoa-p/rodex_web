@@ -51,13 +51,17 @@
     .tl-card .card { border:1px solid var(--bs-border-color); border-radius:14px; }
     .agenda-stat { border-radius:14px; padding:.75rem 1rem; }
     /* Semana */
-    .wk-col { border:1px solid var(--bs-border-color); border-radius:12px; overflow:hidden; height:100%; }
-    .wk-col .wk-head { padding:.4rem .6rem; font-size:.8rem; font-weight:700; background:var(--bs-tertiary-bg); text-decoration:none; color:inherit; display:flex; justify-content:space-between; align-items:center; }
+    .wk-col { border:1px solid var(--bs-border-color); border-radius:12px; height:100%; }
+    .wk-col .wk-head { border-radius:11px 11px 0 0; padding:.4rem .6rem; font-size:.8rem; font-weight:700; background:var(--bs-tertiary-bg); text-decoration:none; color:inherit; display:flex; justify-content:space-between; align-items:center; }
     .wk-col .wk-head.today { color:var(--bs-primary); }
     .wk-col .wk-body { padding:.4rem; min-height:60px; }
     .wk-appt { border-left:3px solid var(--bs-border-color); border-radius:8px; background:var(--bs-body-bg); padding:.3rem .45rem; margin-bottom:.4rem; }
     .wk-appt .wk-time { font-weight:700; font-size:.78rem; }
     .wk-appt .wk-name { font-size:.8rem; }
+    .wk-appt:has(.dropdown-menu.show), .tl-item:has(.dropdown-menu.show) { position:relative; z-index:5; }
+    .dropdown-menu.show { z-index:1080; }
+    .status-legend { display:flex; flex-wrap:wrap; align-items:center; gap:.25rem 1rem; font-size:.78rem; color:var(--bs-secondary-color); }
+    .status-legend .lg-dot { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:.35rem; }
     /* Mes */
     .mo-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:5px; }
     .mo-dow { text-align:center; font-size:.72rem; color:var(--bs-secondary-color); font-weight:600; text-transform:uppercase; }
@@ -101,6 +105,14 @@
     @if(session('success'))<div class="alert alert-success border-0 shadow-sm alert-dismissible fade show"><i class="bi bi-check-circle me-2"></i>{{ session('success') }}<button class="btn-close" data-bs-dismiss="alert"></button></div>@endif
     @if(session('info'))<div class="alert alert-info border-0 shadow-sm alert-dismissible fade show"><i class="bi bi-info-circle me-2"></i>{{ session('info') }}<button class="btn-close" data-bs-dismiss="alert"></button></div>@endif
     @if($errors->any())<div class="alert alert-danger border-0 shadow-sm alert-dismissible fade show"><i class="bi bi-exclamation-circle me-2"></i>{{ $errors->first() }}<button class="btn-close" data-bs-dismiss="alert"></button></div>@endif
+
+    {{-- Leyenda de colores de estado --}}
+    <div class="status-legend mb-3" aria-label="Significado de los colores">
+        <span class="fw-semibold">Estados:</span>
+        @foreach(\App\Models\Workshop\Appointment::STATUSES as $lgKey => $lgMeta)
+        <span><span class="lg-dot bg-{{ $lgMeta['color'] }}"></span>{{ $lgMeta['label'] }}</span>
+        @endforeach
+    </div>
 
     @if($view === 'day')
     {{-- Tira de la semana --}}

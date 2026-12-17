@@ -6,7 +6,7 @@
 @endphp
 @if($canEdit || $canDelete)
 <div class="dropdown">
-    <button class="btn btn-sm btn-light border" data-bs-toggle="dropdown"><i class="bi bi-three-dots-vertical"></i></button>
+    <button type="button" class="btn btn-sm btn-light border" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-label="Más opciones" aria-expanded="false"><i class="bi bi-three-dots-vertical"></i></button>
     <ul class="dropdown-menu dropdown-menu-end shadow">
         @if($canEdit)
         <li><button type="button" class="dropdown-item btn-edit-appt" data-appt="{{ $appt->id }}"><i class="bi bi-pencil me-2"></i>Editar / reprogramar</button></li>
