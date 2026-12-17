@@ -16,10 +16,10 @@ use Illuminate\Support\Str;
  */
 class WorkshopDemoData extends DemoKit
 {
-    private array $mechanics = [];
-    private array $services = [];
+    protected array $mechanics = [];
+    protected array $services = [];
     /** client_id ⇒ vehicle_id */
-    private array $vehicles = [];
+    protected array $vehicles = [];
 
     public static function ready(): bool
     {
@@ -209,7 +209,7 @@ class WorkshopDemoData extends DemoKit
     }
 
     /** Mecánicos activos de la empresa; si no hay, 3 de prueba. */
-    private function mechanicPool(): array
+    protected function mechanicPool(): array
     {
         $ids = DB::table('mechanics')->where('company_id', $this->cid)->where('active', 1)->whereNull('deleted_at')->pluck('id')->all();
         if ($ids) {
@@ -226,7 +226,7 @@ class WorkshopDemoData extends DemoKit
     }
 
     /** Servicios activos de la empresa; si no hay, 6 de prueba. */
-    private function servicePool(): array
+    protected function servicePool(): array
     {
         $rows = DB::table('services')->where('company_id', $this->cid)->where('active', 1)->whereNull('deleted_at')
             ->where('price', '>', 0)->get(['id', 'name', 'price']);
@@ -245,7 +245,7 @@ class WorkshopDemoData extends DemoKit
     }
 
     /** Un vehículo de prueba por cliente de prueba. */
-    private function vehiclePool(): void
+    protected function vehiclePool(): void
     {
         $existing = DB::table('vehicles')->where('company_id', $this->cid)->where('notes', 'like', self::MARK . '%')
             ->whereNull('deleted_at')->pluck('id', 'client_id')->all();
@@ -278,11 +278,14 @@ class WorkshopDemoData extends DemoKit
             }
             // Vehículos, mecánicos y servicios de prueba que ya nadie usa.
             DB::table('vehicles')->where('company_id', $this->cid)->where('notes', 'like', self::MARK . '%')
-                ->whereNotExists(fn ($s) => $s->from('work_orders')->whereColumn('work_orders.vehicle_id', 'vehicles.id'))->delete();
+                ->whereNotExists(fn ($s) => $s->from('work_orders')->whereColumn('work_orders.vehicle_id', 'vehicles.id'))
+                ->whereNotExists(fn ($s) => $s->from('appointments')->whereColumn('appointments.vehicle_id', 'vehicles.id'))->delete();
             DB::table('mechanics')->where('company_id', $this->cid)->where('specialty', 'like', self::MARK . '%')
-                ->whereNotExists(fn ($s) => $s->from('work_orders')->whereColumn('work_orders.mechanic_id', 'mechanics.id'))->delete();
+                ->whereNotExists(fn ($s) => $s->from('work_orders')->whereColumn('work_orders.mechanic_id', 'mechanics.id'))
+                ->whereNotExists(fn ($s) => $s->from('appointments')->whereColumn('appointments.mechanic_id', 'mechanics.id'))->delete();
             DB::table('services')->where('company_id', $this->cid)->where('description', 'like', self::MARK . '%')
-                ->whereNotExists(fn ($s) => $s->from('work_order_services')->whereColumn('work_order_services.service_id', 'services.id'))->delete();
+                ->whereNotExists(fn ($s) => $s->from('work_order_services')->whereColumn('work_order_services.service_id', 'services.id'))
+                ->whereNotExists(fn ($s) => $s->from('appointments')->whereColumn('appointments.service_id', 'services.id'))->delete();
             $this->clearOrphanClients();
         });
     }

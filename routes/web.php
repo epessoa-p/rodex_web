@@ -68,9 +68,9 @@ Route::middleware('auth')->group(function () {
         Route::post('/{company}/demo/market',   [\App\Http\Controllers\Admin\CompanyDemoController::class, 'loadMarket'])->name('demo.market.load');
         Route::delete('/{company}/demo/market', [\App\Http\Controllers\Admin\CompanyDemoController::class, 'clearMarket'])->name('demo.market.clear');
         Route::post('/{company}/demo/{module}', [\App\Http\Controllers\Admin\CompanyDemoController::class, 'load'])
-            ->whereIn('module', ['sales', 'workshop', 'purchases', 'all'])->name('demo.load');
+            ->whereIn('module', ['sales', 'workshop', 'appointments', 'purchases', 'all'])->name('demo.load');
         Route::delete('/{company}/demo/{module}', [\App\Http\Controllers\Admin\CompanyDemoController::class, 'clear'])
-            ->whereIn('module', ['sales', 'workshop', 'purchases', 'all'])->name('demo.clear');
+            ->whereIn('module', ['sales', 'workshop', 'appointments', 'purchases', 'all'])->name('demo.clear');
     });
 
     // ── Suscripciones SaaS: panel del operador (solo super_admin) ──

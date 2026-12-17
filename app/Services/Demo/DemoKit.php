@@ -231,7 +231,7 @@ abstract class DemoKit
     protected function clearOrphanClients(): void
     {
         $q = DB::table('clients')->where('company_id', $this->cid)->where('notes', 'like', self::MARK . '%');
-        foreach ([['sales', 'client_id'], ['work_orders', 'client_id'], ['vehicles', 'client_id']] as [$t, $col]) {
+        foreach ([['sales', 'client_id'], ['work_orders', 'client_id'], ['vehicles', 'client_id'], ['appointments', 'client_id']] as [$t, $col]) {
             if (Schema::hasTable($t)) {
                 $q->whereNotExists(fn ($s) => $s->from($t)->whereColumn("{$t}.{$col}", 'clients.id'));
             }

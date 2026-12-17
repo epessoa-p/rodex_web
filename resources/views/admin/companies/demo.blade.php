@@ -8,10 +8,11 @@
     $defFrom    = today()->subDays(90)->format('Y-m-d');
     $hasStaff   = !empty($staff);
     $marketLoaded = $marketReady && is_array($market) && ($market['competitors'] ?? 0) > 0;
-    $moduleIcons = ['sales' => 'bi-cart3', 'workshop' => 'bi-tools', 'purchases' => 'bi-bag'];
+    $moduleIcons = ['sales' => 'bi-cart3', 'workshop' => 'bi-tools', 'appointments' => 'bi-calendar-check', 'purchases' => 'bi-bag'];
     $moduleTexts = [
         'sales'     => ['count' => 'ventas',   'extra' => 'a crédito',        'extraKey' => 'credit',  'help' => 'Varía según el día: más los sábados, pocos los domingos.'],
         'workshop'  => ['count' => 'órdenes',  'extra' => 'abiertas',         'extraKey' => 'open',    'help' => 'Varía según el día: más los sábados, pocos los domingos.'],
+        'appointments' => ['count' => 'citas', 'extra' => 'próximas (agendadas)', 'extraKey' => 'upcoming', 'help' => 'Si el período llega a hoy, también agenda las próximas 2 semanas. Casi no hay citas los domingos.'],
         'purchases' => ['count' => 'compras',  'extra' => 'con pago pendiente', 'extraKey' => 'pending', 'help' => 'Varía según el día. No hay compras los domingos.'],
     ];
 @endphp
@@ -36,7 +37,7 @@
 <div class="alert alert-info border-0 shadow-sm d-flex gap-2 mb-3">
     <i class="bi bi-info-circle fs-5"></i>
     <div class="small">
-        Los datos de prueba solo crean historial (ventas, órdenes de trabajo, compras, cuotas y pagos) marcado como <strong>[DEMO]</strong> y con códigos <code>VEN-D…</code>, <code>OT-D…</code>, <code>COM-D…</code>. No mueven stock, caja ni tesorería, y se pueden borrar cuando quieras.
+        Los datos de prueba solo crean historial (ventas, órdenes de trabajo, citas, compras, cuotas y pagos) marcado como <strong>[DEMO]</strong> y con códigos <code>VEN-D…</code>, <code>OT-D…</code>, <code>COM-D…</code>. No mueven stock, caja ni tesorería, y se pueden borrar cuando quieras.
         <div class="mt-1">
             <i class="bi bi-people me-1"></i>Responsables al azar:
             @if($hasStaff)
@@ -50,7 +51,7 @@
 
 @unless($hasStaff)
     <div class="alert alert-warning border-0 shadow-sm small">
-        <i class="bi bi-exclamation-triangle me-1"></i>La empresa no tiene personal con cargo y usuario. Créalo en Administración → Personal antes de cargar Ventas, Taller o Compras.
+        <i class="bi bi-exclamation-triangle me-1"></i>La empresa no tiene personal con cargo y usuario. Créalo en Administración → Personal antes de cargar Ventas, Taller, Citas o Compras.
     </div>
 @endunless
 
@@ -80,7 +81,7 @@
                         </div>
                     </div>
                 </div>
-                <div class="text-muted small mt-2 mb-2">Usa la cantidad sugerida de cada módulo (Ventas 8, Taller 2, Compras 1 por día). Los módulos que ya tienen datos se omiten.</div>
+                <div class="text-muted small mt-2 mb-2">Usa la cantidad sugerida de cada módulo (Ventas 8, Taller 2, Citas 3, Compras 1 por día). Los módulos que ya tienen datos se omiten.</div>
                 <button type="submit" class="btn btn-primary btn-sm" data-demo-submit data-label="Cargar todo"><i class="bi bi-magic me-1"></i>Cargar todo</button>
             </form>
 
@@ -210,7 +211,7 @@
                         <div class="d-flex align-items-baseline gap-2 flex-wrap mb-1">
                             <span class="fs-4 fw-bold">{{ number_format($s['count'], 0, ',', '.') }}</span>
                             <span class="text-muted">{{ $t['count'] }}</span>
-                            <span class="ms-auto fw-semibold">{{ money($s['total']) }}</span>
+                            @isset($s['total'])<span class="ms-auto fw-semibold">{{ money($s['total']) }}</span>@endisset
                         </div>
                         @if($t['extraKey'] !== null)
                             <div class="text-muted small mb-3">{{ number_format($s[$t['extraKey']] ?? 0, 0, ',', '.') }} {{ $t['extra'] }}</div>

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Company;
 use App\Services\Demo\DemoException;
+use App\Services\Demo\AppointmentsDemoData;
 use App\Services\Demo\DemoKit;
 use App\Services\Demo\PurchasesDemoData;
 use App\Services\Demo\SalesDemoData;
@@ -25,6 +26,7 @@ class CompanyDemoController extends Controller
     public const MODULES = [
         'sales'     => [SalesDemoData::class, 'Ventas', 8],
         'workshop'  => [WorkshopDemoData::class, 'Taller', 2],
+        'appointments' => [AppointmentsDemoData::class, 'Citas', 3],
         'purchases' => [PurchasesDemoData::class, 'Compras', 1],
     ];
 

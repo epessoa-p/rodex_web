@@ -265,7 +265,7 @@ Contraseña: {{ $ob['password'] }}</pre>
                 <h6 class="mb-0 fw-semibold"><i class="bi bi-flask me-2"></i>Datos de prueba</h6>
             </div>
             <div class="card-body">
-                <p class="text-muted small mb-3">Genera historial de prueba de Mercado, Ventas, Taller y Compras para demostraciones.</p>
+                <p class="text-muted small mb-3">Genera historial de prueba de Mercado, Ventas, Taller, Citas y Compras para demostraciones.</p>
                 <a href="{{ route('companies.demo', $company) }}" class="btn btn-outline-primary btn-sm"><i class="bi bi-flask"></i> Abrir datos de prueba</a>
             </div>
         </div>
